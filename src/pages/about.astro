@@ -1,0 +1,82 @@
+---
+import Base from '../layouts/Base.astro';
+import Testimonial from '../components/Testimonial.astro';
+import BookCall from '../components/BookCall.astro';
+import WhatsApp from '../components/WhatsApp.astro';
+import { site } from '../data/site';
+
+const jsonLd = {
+  '@type': 'ProfilePage',
+  mainEntity: {
+    '@type': 'Person',
+    name: site.person,
+    alternateName: 'Sam',
+    jobTitle: 'AI Automation Engineer',
+    image: new URL('/images/people/sam-portrait.webp', Astro.site).href,
+    address: { '@type': 'PostalAddress', addressLocality: 'Lagos', addressCountry: 'NG' },
+  },
+};
+---
+<Base
+  title="About Sam: Tochukwu Samuel Onwegba, AI automation engineer"
+  description="I'm Tochukwu Samuel Onwegba (Build with Sam). I build AI and automation systems that respond to leads, qualify prospects, automate follow-ups and keep CRMs updated."
+  jsonLd={jsonLd}
+>
+  <section class="page-hero">
+    <div class="wrap grid-12 about-hero">
+      <div class="span-7">
+        <p class="eyebrow"><span class="num">●</span> About</p>
+        <h1>I'm Tochukwu Samuel Onwegba. <span class="muted">Build with Sam.</span></h1>
+        <p class="lead">Most businesses don't have a people problem. They have a process problem.</p>
+      </div>
+      <div class="span-5">
+        <img class="portrait" src="/images/people/sam-portrait.webp" alt="Portrait of Tochukwu Samuel Onwegba (Sam), smiling" width="508" height="1024" loading="eager" />
+      </div>
+    </div>
+  </section>
+
+  <section class="section" style="padding-top:0">
+    <div class="wrap grid-12">
+      <div class="span-7 prose bio">
+        <p>Leads wait too long for replies, follow-ups get forgotten, CRMs become messy, and valuable hours disappear into work that shouldn't require a person in the first place.</p>
+        <p>That's where I come in. I build AI and automation systems that respond to leads, qualify prospects, automate follow-ups, keep CRMs updated, and connect the moving parts of a business, so opportunities don't quietly slip through the cracks.</p>
+        <p>When I'm not building automations, I'm probably immersed in football or spending time with family.</p>
+        <p class="bio-cta">Think your business is doing too much manually? Give me 30 minutes. We'll find what's slowing you down and map out what should be automated.</p>
+        <p class="sign-off">{site.signOff}</p>
+        <div class="btn-row" style="margin-top:28px">
+          <BookCall source="about" />
+          <WhatsApp source="about" />
+        </div>
+      </div>
+      <aside class="span-5">
+        <dl class="facts facts--stack">
+          <div><dt>Based in</dt><dd>{site.location} · {site.timezone}</dd></div>
+          <div><dt>Works with</dt><dd>Businesses worldwide, with overlapping hours for calls and async updates in between.</dd></div>
+          <div><dt>Focus</dt><dd>AI receptionists & voice agents · lead capture & qualification · CRM automation · follow-up · e-commerce operations · AI agents</dd></div>
+          <div><dt>Stack</dt><dd>Claude & Claude Code · n8n · GoHighLevel · HubSpot · Retell · Vapi · Twilio · Supabase/PostgreSQL · Airtable · Google Workspace · Slack · WhatsApp · Shopify · Make · Zapier</dd></div>
+          <div><dt>How I work</dt><dd>Process first, tools second. Clear rules for AI, human hand-off where judgement matters, and accounts that stay in your name.</dd></div>
+        </dl>
+        <img class="seated" src="/images/people/sam-seated.webp" alt="Sam sitting outdoors, smiling" width="512" height="1024" loading="lazy" decoding="async" />
+      </aside>
+    </div>
+  </section>
+
+  <section class="section section--surface">
+    <div class="wrap">
+      <p class="eyebrow"><span class="num">●</span> In a client's words</p>
+      <Testimonial />
+    </div>
+  </section>
+</Base>
+
+<style>
+  .about-hero { align-items: end; }
+  .about-hero h1 { max-width: 14ch; }
+  .portrait { width: 100%; max-width: 420px; margin-left: auto; aspect-ratio: 4 / 5; object-fit: cover; object-position: top; border-radius: var(--radius-lg); }
+  .bio p { font-size: 1.15rem; line-height: 1.65; }
+  .bio-cta { color: var(--ink) !important; font-weight: 500; }
+  .sign-off { font-family: var(--font-serif); font-style: italic; font-size: 2rem !important; color: var(--signal) !important; margin-top: 1.4rem; }
+  .facts--stack { grid-template-columns: 1fr; }
+  .seated { margin-top: 32px; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; object-position: center 30%; border-radius: var(--radius-lg); }
+  @media (max-width: 900px) { .portrait { margin-left: 0; max-width: 100%; aspect-ratio: 1; } }
+</style>

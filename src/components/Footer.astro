@@ -1,0 +1,55 @@
+---
+import { site, solutionsNav, whatsappLink } from '../data/site';
+import BookCall from './BookCall.astro';
+import WhatsApp from './WhatsApp.astro';
+interface Props { headline?: string; whatsappText?: string }
+const { headline = 'Think your business is doing too much manually?', whatsappText } = Astro.props;
+const year = new Date().getFullYear();
+---
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="footer-cta">
+      <h2>{headline} <span class="sign-off">{site.signOff}</span></h2>
+      <p>Give me 30 minutes. We'll find what's slowing you down and map out what should be automated. No pitch deck, just your process.</p>
+      <div class="btn-row" style="margin-top:2rem">
+        <BookCall label="Book a 30-minute call" source="footer" />
+        <WhatsApp text={whatsappText} source="footer" />
+      </div>
+    </div>
+
+    <div class="footer-grid">
+      <div>
+        <h3>Build with Sam</h3>
+        <p style="color:var(--console-muted);max-width:40ch;font-size:var(--fs-small)">
+          {site.person}, {site.role}. AI and automation systems that respond to leads, qualify prospects, follow up and keep CRMs current.
+        </p>
+      </div>
+      <div>
+        <h3>Solutions</h3>
+        <ul>{solutionsNav.map((s) => <li><a href={s.href}>{s.label}</a></li>)}</ul>
+      </div>
+      <div>
+        <h3>Proof</h3>
+        <ul>
+          <li><a href="/work">Case studies</a></li>
+          <li><a href="/library">Systems Library</a></li>
+          <li><a href="/demos/ai-receptionist">Receptionist demo</a></li>
+        </ul>
+      </div>
+      <div>
+        <h3>Contact</h3>
+        <ul>
+          <li><a href={site.calendly} target="_blank" rel="noopener" data-calendly data-source="footer-links">Book a call</a></li>
+          <li><a href={whatsappLink(whatsappText)} target="_blank" rel="noopener" data-track="WhatsApp click" data-source="footer-links">WhatsApp {site.whatsappDisplay}</a></li>
+          <li><a href={`mailto:${site.email}`} style="word-break:break-all">{site.email}</a></li>
+          <li><a href="/about">About</a></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="footer-meta">
+      <span>© {year} {site.brand} · {site.person}</span>
+      <span>{site.location} · working with clients worldwide · <a href="/privacy">Privacy</a></span>
+    </div>
+  </div>
+</footer>

@@ -1,0 +1,982 @@
+[
+  {
+    "id": "wf-01-chat-receptionist-answer-questions-book-appointments",
+    "code": "WF-01",
+    "kind": "n8n",
+    "category": "ai-receptionist",
+    "title": "Chat Receptionist: Answer Questions & Book Appointments",
+    "problem": "Businesses miss bookings when nobody is free to answer chats; this agent answers questions and books appointments 24/7.",
+    "flow": [
+      "Chat message",
+      "pull business info (services, hours, policies) from Google Sheets",
+      "AI Receptionist agent with memory checks Google Calendar availability, books the event and logs the appointment to Sheets"
+    ],
+    "flowText": "Chat message -> pull business info (services, hours, policies) from Google Sheets -> AI Receptionist agent with memory checks Google Calendar availability, books the event and logs the appointment to Sheets.",
+    "tools": [
+      "Chat trigger",
+      "Google Sheets",
+      "Google Calendar",
+      "OpenAI",
+      "AI Agent + memory"
+    ],
+    "origin": "own",
+    "images": {
+      "diagram": "/library/wf-01.webp"
+    }
+  },
+  {
+    "id": "wf-02-voice-receptionist-appointment-booking-agent",
+    "code": "WF-02",
+    "kind": "n8n",
+    "category": "ai-receptionist",
+    "title": "Voice Receptionist: Appointment Booking Agent",
+    "problem": "Front desks get flooded with calls for simple bookings; a voice agent can take the call and book directly.",
+    "flow": [
+      "Voice platform webhook",
+      "dental_agent (Gemini 2.5 Flash + memory + think tool)",
+      "tools: get availability, create appointment (Google Calendar), log patient details (Google Sheets)",
+      "respond to webhook with the spoken reply"
+    ],
+    "flowText": "Voice platform webhook -> dental_agent (Gemini 2.5 Flash + memory + think tool) -> tools: get availability, create appointment (Google Calendar), log patient details (Google Sheets) -> respond to webhook with the spoken reply.",
+    "tools": [
+      "Webhook (voice platform)",
+      "Google Gemini",
+      "Google Calendar",
+      "Google Sheets",
+      "AI Agent"
+    ],
+    "origin": "own",
+    "images": {
+      "diagram": "/library/wf-02.webp"
+    }
+  },
+  {
+    "id": "wf-03-phone-receptionist-with-memory-book-check-reschedule",
+    "code": "WF-03",
+    "kind": "n8n",
+    "category": "ai-receptionist",
+    "title": "Phone Receptionist with Memory: Book, Check & Reschedule",
+    "problem": "Callers want to book, reschedule or check slots by phone without waiting on hold.",
+    "flow": [
+      "ElevenLabs voice agent calls a webhook",
+      "Voice AI Agent (Claude + Redis chat memory + reasoning tool)",
+      "Google Calendar tools: check availability, create appointment, update event",
+      "answer returned to ElevenLabs to speak"
+    ],
+    "flowText": "ElevenLabs voice agent calls a webhook -> Voice AI Agent (Claude + Redis chat memory + reasoning tool) -> Google Calendar tools: check availability, create appointment, update event -> answer returned to ElevenLabs to speak.",
+    "tools": [
+      "Twilio",
+      "ElevenLabs",
+      "Webhook",
+      "Anthropic Claude",
+      "Redis memory",
+      "Google Calendar",
+      "AI Agent"
+    ],
+    "origin": "own",
+    "images": {
+      "diagram": "/library/wf-03.webp"
+    }
+  },
+  {
+    "id": "wf-04-voice-receptionist-backend-full-booking-system",
+    "code": "WF-04",
+    "kind": "n8n",
+    "category": "ai-receptionist",
+    "title": "Voice Receptionist Backend: Full Booking System",
+    "problem": "A complete phone receptionist backend: get slots, book, reschedule, cancel and log every call.",
+    "flow": [
+      "Five webhook 'tools' called by Vapi: Get Slots, Book Slot, Update Slots, Cancel Slots and Call Result Logs. Each validates the input, talks to Google Calendar, records changes in Airtable, then responds to Vapi. Includes the full Vapi system prompt as a note"
+    ],
+    "flowText": "Five webhook 'tools' called by Vapi: Get Slots, Book Slot, Update Slots, Cancel Slots and Call Result Logs. Each validates the input, talks to Google Calendar, records changes in Airtable, then responds to Vapi. Includes the full Vapi system prompt as a note.",
+    "tools": [
+      "Vapi",
+      "Webhook",
+      "Google Calendar",
+      "Airtable"
+    ],
+    "origin": "own",
+    "images": {
+      "diagram": "/library/wf-04.webp"
+    }
+  },
+  {
+    "id": "wf-05-voice-receptionist-3-tool-calendar-assistant",
+    "code": "WF-05",
+    "kind": "n8n",
+    "category": "ai-receptionist",
+    "title": "Voice Receptionist: 3-Tool Calendar Assistant",
+    "problem": "Same receptionist job with a simpler structure: three tools the voice agent can call.",
+    "flow": [
+      "Tool 1 Check Availability, Tool 2 Book Appointment, Tool 3 Manage (find",
+      "update/delete). Each: webhook",
+      "extract arguments",
+      "Google Calendar",
+      "format response",
+      "respond to Vapi"
+    ],
+    "flowText": "Tool 1 Check Availability, Tool 2 Book Appointment, Tool 3 Manage (find -> update/delete). Each: webhook -> extract arguments -> Google Calendar -> format response -> respond to Vapi.",
+    "tools": [
+      "Vapi",
+      "Webhook",
+      "Google Calendar",
+      "Code"
+    ],
+    "origin": "own",
+    "images": {
+      "diagram": "/library/wf-05.webp"
+    }
+  },
+  {
+    "id": "wf-06-speed-to-lead-ai-calls-new-leads-in-5-minutes",
+    "code": "WF-06",
+    "kind": "n8n",
+    "category": "ai-receptionist",
+    "title": "Speed-to-Lead: AI Calls New Leads in 5 Minutes",
+    "problem": "Speed-to-lead: new leads get called within minutes, qualified, and summarised automatically.",
+    "flow": [
+      "Outbound: new lead in Google Sheets",
+      "SMS reminder via Twilio",
+      "wait 5 min",
+      "RetellAI calls the lead. Inbound: Retell webhook checks the caller in Sheets. Post-call: Retell webhook",
+      "filter analysed calls",
+      "update the lead in Sheets + GPT call summary",
+      "Gmail confirmation"
+    ],
+    "flowText": "Outbound: new lead in Google Sheets -> SMS reminder via Twilio -> wait 5 min -> RetellAI calls the lead. Inbound: Retell webhook checks the caller in Sheets. Post-call: Retell webhook -> filter analysed calls -> update the lead in Sheets + GPT call summary -> Gmail confirmation.",
+    "tools": [
+      "RetellAI",
+      "Twilio",
+      "Google Sheets",
+      "OpenAI",
+      "Gmail",
+      "Webhook"
+    ],
+    "origin": "own",
+    "images": {
+      "diagram": "/library/wf-06.webp"
+    }
+  },
+  {
+    "id": "wf-07-phone-agent-with-knowledge-base-answers-bookings",
+    "code": "WF-07",
+    "kind": "n8n",
+    "category": "ai-receptionist",
+    "title": "Phone Agent with Knowledge Base (Answers + Bookings)",
+    "problem": "A phone agent that can book appointments AND answer business questions from your own documents.",
+    "flow": [
+      "Step 1-2: load docs from Google Drive into a Qdrant vector store. Step 3: Retell agent setup. Step 4: post-call analysis to Telegram. Step 5: check calendar availability. Step 6: RAG agent answers caller questions from the knowledge base via webhook"
+    ],
+    "flowText": "Step 1-2: load docs from Google Drive into a Qdrant vector store. Step 3: Retell agent setup. Step 4: post-call analysis to Telegram. Step 5: check calendar availability. Step 6: RAG agent answers caller questions from the knowledge base via webhook.",
+    "tools": [
+      "RetellAI",
+      "Google Drive",
+      "Qdrant",
+      "OpenAI",
+      "Google Calendar",
+      "Telegram",
+      "Webhook"
+    ],
+    "origin": "own",
+    "images": {
+      "diagram": "/library/wf-07.webp"
+    }
+  },
+  {
+    "id": "wf-08-website-form-to-crm-enrich-save-notify",
+    "code": "WF-08",
+    "kind": "n8n",
+    "category": "crm-lead-capture",
+    "title": "Website Form to CRM: Enrich, Save & Notify",
+    "problem": "Website form leads arrive with little data and nobody follows up fast enough.",
+    "flow": [
+      "Webhook receives the form",
+      "three parallel paths: thank-you email to the lead (Gmail), team notification (Gmail), and Apollo enrichment",
+      "create the contact in HubSpot"
+    ],
+    "flowText": "Webhook receives the form -> three parallel paths: thank-you email to the lead (Gmail), team notification (Gmail), and Apollo enrichment -> create the contact in HubSpot.",
+    "tools": [
+      "Webhook",
+      "Apollo.io (HTTP)",
+      "HubSpot",
+      "Gmail"
+    ],
+    "origin": "own",
+    "images": {
+      "diagram": "/library/wf-08.webp"
+    }
+  },
+  {
+    "id": "wf-09-sheet-to-crm-with-follow-up-reminder",
+    "code": "WF-09",
+    "kind": "n8n",
+    "category": "crm-lead-capture",
+    "title": "Sheet to CRM with Follow-up Reminder",
+    "problem": "Leads logged in a spreadsheet never make it into the CRM, and nobody reminds sales to follow up.",
+    "flow": [
+      "New row in Google Sheets",
+      "create contact in HubSpot + Slack and Gmail alerts",
+      "wait",
+      "IF the lead is still untouched, send a Gmail reminder"
+    ],
+    "flowText": "New row in Google Sheets -> create contact in HubSpot + Slack and Gmail alerts -> wait -> IF the lead is still untouched, send a Gmail reminder.",
+    "tools": [
+      "Google Sheets",
+      "HubSpot",
+      "Slack",
+      "Gmail",
+      "Wait/IF"
+    ],
+    "origin": "own",
+    "images": {
+      "diagram": "/library/wf-09.webp"
+    }
+  },
+  {
+    "id": "wf-10-ai-lead-scoring-flag-hot-leads-instantly",
+    "code": "WF-10",
+    "kind": "n8n",
+    "category": "crm-lead-capture",
+    "title": "AI Lead Scoring: Flag Hot Leads Instantly",
+    "problem": "Sales wastes time on low-quality inquiries; hot leads need instant attention.",
+    "flow": [
+      "Lead form",
+      "config",
+      "Claude scores lead fit (structured output)",
+      "log every lead to Google Sheets",
+      "IF hot lead: notify Slack + email alert"
+    ],
+    "flowText": "Lead form -> config -> Claude scores lead fit (structured output) -> log every lead to Google Sheets -> IF hot lead: notify Slack + email alert.",
+    "tools": [
+      "Form trigger",
+      "Anthropic Claude",
+      "Google Sheets",
+      "Slack",
+      "Gmail"
+    ],
+    "origin": "own",
+    "images": {
+      "diagram": "/library/wf-10.webp"
+    }
+  },
+  {
+    "id": "wf-11-lead-router-score-tier-hand-off",
+    "code": "WF-11",
+    "kind": "n8n",
+    "category": "crm-lead-capture",
+    "title": "Lead Router: Score, Tier & Hand Off",
+    "problem": "Different lead tiers need different handling; manual triage is slow.",
+    "flow": [
+      "1) Catch and check the form. 2) Enrich the lead and score it with Claude. 3) Route by tier: alert the team on Slack, create/update in HubSpot, send acknowledgement email, or flag 'needs attention'"
+    ],
+    "flowText": "1) Catch and check the form. 2) Enrich the lead and score it with Claude. 3) Route by tier: alert the team on Slack, create/update in HubSpot, send acknowledgement email, or flag 'needs attention'.",
+    "tools": [
+      "Webhook",
+      "Claude (HTTP)",
+      "HubSpot",
+      "Slack",
+      "Gmail",
+      "Switch"
+    ],
+    "origin": "own",
+    "images": {
+      "diagram": "/library/wf-11.webp"
+    }
+  },
+  {
+    "id": "wf-12-hot-warm-cold-lead-follow-up-engine",
+    "code": "WF-12",
+    "kind": "n8n",
+    "category": "crm-lead-capture",
+    "title": "Hot / Warm / Cold Lead Follow-up Engine",
+    "problem": "Every lead gets the same treatment regardless of intent; follow-up should match lead temperature.",
+    "flow": [
+      "Lead contact form",
+      "Gemini scores the lead using BANT",
+      "Switch: HOT",
+      "calendar booking form, MID",
+      "AI-written WhatsApp follow-up, COLD",
+      "AI-written nurture email via Gmail"
+    ],
+    "flowText": "Lead contact form -> Gemini scores the lead using BANT -> Switch: HOT -> calendar booking form, MID -> AI-written WhatsApp follow-up, COLD -> AI-written nurture email via Gmail.",
+    "tools": [
+      "Form trigger",
+      "Google Gemini",
+      "WhatsApp",
+      "Gmail",
+      "Switch"
+    ],
+    "origin": "own",
+    "images": {
+      "diagram": "/library/wf-12.webp"
+    }
+  },
+  {
+    "id": "wf-13-crm-lead-enrichment-high-value-alerts",
+    "code": "WF-13",
+    "kind": "n8n",
+    "category": "crm-lead-capture",
+    "title": "CRM Lead Enrichment & High-Value Alerts",
+    "problem": "New CRM leads are thin on data and good ones get buried.",
+    "flow": [
+      "Schedule trigger",
+      "get all Pipedrive leads",
+      "fetch org data",
+      "enrich with Clearbit",
+      "merge",
+      "mark lead as enriched",
+      "keep high-quality leads",
+      "Slack alert"
+    ],
+    "flowText": "Schedule trigger -> get all Pipedrive leads -> fetch org data -> enrich with Clearbit -> merge -> mark lead as enriched -> keep high-quality leads -> Slack alert.",
+    "tools": [
+      "Pipedrive",
+      "Clearbit",
+      "Slack",
+      "Schedule"
+    ],
+    "origin": "own",
+    "images": {
+      "diagram": "/library/wf-13.webp"
+    }
+  },
+  {
+    "id": "wf-14-sms-support-agent-trained-on-a-business-website",
+    "code": "WF-14",
+    "kind": "n8n",
+    "category": "crm-lead-capture",
+    "title": "SMS Support Agent Trained on a Business Website",
+    "problem": "Agencies on GoHighLevel need an AI that replies to SMS leads using the client's own website content.",
+    "flow": [
+      "Part 1: scrape the client website + sitemap (BrightData)",
+      "store pages in a vector store. Part 2: GoHighLevel webhook",
+      "AI agent (OpenAI + Redis memory + vector store)",
+      "reply sent as SMS through GHL"
+    ],
+    "flowText": "Part 1: scrape the client website + sitemap (BrightData) -> store pages in a vector store. Part 2: GoHighLevel webhook -> AI agent (OpenAI + Redis memory + vector store) -> reply sent as SMS through GHL.",
+    "tools": [
+      "GoHighLevel",
+      "BrightData",
+      "OpenAI",
+      "Vector store",
+      "Redis",
+      "Webhook"
+    ],
+    "origin": "own",
+    "images": {
+      "diagram": "/library/wf-14.webp"
+    }
+  },
+  {
+    "id": "wf-15-store-manager-agent-run-your-shop-by-chat",
+    "code": "WF-15",
+    "kind": "n8n",
+    "category": "ecommerce",
+    "title": "Store Manager Agent: Run Your Shop by Chat",
+    "problem": "Store owners want to manage products and orders by just chatting.",
+    "flow": [
+      "Shopify MCP server exposes 12 Shopify tools (create/get/update/delete products and orders, fulfilled orders)",
+      "chat-triggered AI Agent (OpenAI + memory + MCP client) calls them"
+    ],
+    "flowText": "Shopify MCP server exposes 12 Shopify tools (create/get/update/delete products and orders, fulfilled orders) -> chat-triggered AI Agent (OpenAI + memory + MCP client) calls them.",
+    "tools": [
+      "Shopify",
+      "MCP Server/Client",
+      "OpenAI",
+      "AI Agent"
+    ],
+    "origin": "own",
+    "images": {
+      "diagram": "/library/wf-15.webp"
+    }
+  },
+  {
+    "id": "wf-16-whatsapp-store-support-with-specialist-agents",
+    "code": "WF-16",
+    "kind": "n8n",
+    "category": "ecommerce",
+    "title": "WhatsApp Store Support with Specialist Agents",
+    "problem": "Shopify customers ask 'where is my order?' on WhatsApp all day.",
+    "flow": [
+      "WhatsApp trigger",
+      "get customer from Shopify",
+      "normalize",
+      "Switch: welcome, Orders agent (order lookup tools), Products agent (product search), or escalate to Slack",
+      "reply on WhatsApp"
+    ],
+    "flowText": "WhatsApp trigger -> get customer from Shopify -> normalize -> Switch: welcome, Orders agent (order lookup tools), Products agent (product search), or escalate to Slack -> reply on WhatsApp.",
+    "tools": [
+      "WhatsApp Business",
+      "Shopify (HTTP)",
+      "OpenAI/OpenRouter",
+      "Slack",
+      "AI Agent"
+    ],
+    "origin": "own",
+    "images": {
+      "diagram": "/library/wf-16.webp"
+    }
+  },
+  {
+    "id": "wf-17-order-status-shipping-support-agent",
+    "code": "WF-17",
+    "kind": "n8n",
+    "category": "ecommerce",
+    "title": "Order Status & Shipping Support Agent",
+    "problem": "Support teams answer the same order and shipping questions repeatedly.",
+    "flow": [
+      "Chat",
+      "AI agent with a WooCommerce order tool",
+      "finds the customer, gets their orders, adds DHL tracking info",
+      "agent answers with live order and shipping status. Includes secure email handling"
+    ],
+    "flowText": "Chat -> AI agent with a WooCommerce order tool -> finds the customer, gets their orders, adds DHL tracking info -> agent answers with live order and shipping status. Includes secure email handling.",
+    "tools": [
+      "WooCommerce",
+      "DHL",
+      "OpenAI",
+      "AI Agent",
+      "Webhook"
+    ],
+    "origin": "own",
+    "images": {
+      "diagram": "/library/wf-17.webp"
+    }
+  },
+  {
+    "id": "wf-18-after-sales-chatbot-with-knowledge-base-human-hand-off",
+    "code": "WF-18",
+    "kind": "n8n",
+    "category": "ecommerce",
+    "title": "After-Sales Chatbot with Knowledge Base & Human Hand-off",
+    "problem": "After purchase, customers need order status, tracking and policy answers instantly.",
+    "flow": [
+      "Docs from Google Drive",
+      "Qdrant vector store (terms of service). Chat",
+      "Post-Sales agent with tools: get tracking, get orders, get user, ToS knowledge base, calculator, and hand-off to a human via Telegram"
+    ],
+    "flowText": "Docs from Google Drive -> Qdrant vector store (terms of service). Chat -> Post-Sales agent with tools: get tracking, get orders, get user, ToS knowledge base, calculator, and hand-off to a human via Telegram.",
+    "tools": [
+      "WooCommerce",
+      "Google Drive",
+      "Qdrant",
+      "OpenAI",
+      "Telegram",
+      "AI Agent"
+    ],
+    "origin": "own",
+    "images": {
+      "diagram": "/library/wf-18.webp"
+    }
+  },
+  {
+    "id": "wf-19-big-order-vip-alert-with-ai-customer-summary",
+    "code": "WF-19",
+    "kind": "n8n",
+    "category": "ecommerce",
+    "title": "Big-Order VIP Alert with AI Customer Summary",
+    "problem": "High-value customers should get special attention, but nobody notices them.",
+    "flow": [
+      "New Shopify order",
+      "IF order value is above threshold",
+      "fetch customer history",
+      "AI agent writes a short customer summary",
+      "Slack alert to the team"
+    ],
+    "flowText": "New Shopify order -> IF order value is above threshold -> fetch customer history -> AI agent writes a short customer summary -> Slack alert to the team.",
+    "tools": [
+      "Shopify",
+      "OpenAI",
+      "Slack",
+      "AI Agent"
+    ],
+    "origin": "own",
+    "images": {
+      "diagram": "/library/wf-19.webp"
+    }
+  },
+  {
+    "id": "wf-20-new-customer-email-check-crm-sync",
+    "code": "WF-20",
+    "kind": "n8n",
+    "category": "ecommerce",
+    "title": "New Customer Email Check & CRM Sync",
+    "problem": "Shopify sign-ups include fake or low-quality emails that pollute the CRM.",
+    "flow": [
+      "New Shopify customer",
+      "has email?",
+      "ZeroBounce validation",
+      "AI email scoring",
+      "route valid/high/medium/low",
+      "log to Google Sheets",
+      "create qualified contacts in HubSpot"
+    ],
+    "flowText": "New Shopify customer -> has email? -> ZeroBounce validation -> AI email scoring -> route valid/high/medium/low -> log to Google Sheets -> create qualified contacts in HubSpot.",
+    "tools": [
+      "Shopify",
+      "ZeroBounce",
+      "HubSpot",
+      "Google Sheets"
+    ],
+    "origin": "own",
+    "images": {
+      "diagram": "/library/wf-20.webp"
+    }
+  },
+  {
+    "id": "wf-21-daily-low-stock-alert",
+    "code": "WF-21",
+    "kind": "n8n",
+    "category": "inventory",
+    "title": "Daily Low-Stock Alert",
+    "problem": "Stock runs out before anyone notices.",
+    "flow": [
+      "Daily schedule",
+      "get all Shopify products",
+      "filter low-stock items (code)",
+      "IF any",
+      "format alert",
+      "Slack"
+    ],
+    "flowText": "Daily schedule -> get all Shopify products -> filter low-stock items (code) -> IF any -> format alert -> Slack.",
+    "tools": [
+      "Shopify",
+      "Slack",
+      "Schedule",
+      "Code"
+    ],
+    "origin": "own",
+    "images": {
+      "diagram": "/library/wf-21.webp"
+    }
+  },
+  {
+    "id": "wf-22-order-stock-check-shortage-alerts",
+    "code": "WF-22",
+    "kind": "n8n",
+    "category": "inventory",
+    "title": "Order Stock Check & Shortage Alerts",
+    "problem": "Orders get accepted even when stock is not available.",
+    "flow": [
+      "Order request webhook",
+      "check order",
+      "get inventory from Google Sheets",
+      "map items",
+      "enough stock?",
+      "Slack notification (OK or shortage)",
+      "save logs to Sheets"
+    ],
+    "flowText": "Order request webhook -> check order -> get inventory from Google Sheets -> map items -> enough stock? -> Slack notification (OK or shortage) -> save logs to Sheets.",
+    "tools": [
+      "Webhook",
+      "Google Sheets",
+      "Slack",
+      "Code"
+    ],
+    "origin": "own",
+    "images": {
+      "diagram": "/library/wf-22.webp"
+    }
+  },
+  {
+    "id": "wf-23-bulk-product-stock-upload-from-a-spreadsheet",
+    "code": "WF-23",
+    "kind": "n8n",
+    "category": "inventory",
+    "title": "Bulk Product & Stock Upload from a Spreadsheet",
+    "problem": "Uploading many products with stock levels by hand takes hours.",
+    "flow": [
+      "Start",
+      "get Shopify location",
+      "read products from Google Sheet",
+      "loop: check if product exists",
+      "if not, create product, enable inventory tracking, set stock quantity (Shopify GraphQL)"
+    ],
+    "flowText": "Start -> get Shopify location -> read products from Google Sheet -> loop: check if product exists -> if not, create product, enable inventory tracking, set stock quantity (Shopify GraphQL).",
+    "tools": [
+      "Shopify GraphQL",
+      "Google Sheets",
+      "Loop"
+    ],
+    "origin": "own",
+    "images": {
+      "diagram": "/library/wf-23.webp"
+    }
+  },
+  {
+    "id": "wf-24-raw-materials-stock-system-with-approvals",
+    "code": "WF-24",
+    "kind": "n8n",
+    "category": "inventory",
+    "title": "Raw Materials Stock System with Approvals",
+    "problem": "Small manufacturers track stock in spreadsheets with no approvals or low-stock warnings.",
+    "flow": [
+      "Flow 1: receive materials",
+      "standardise",
+      "update stock in Sheets/Supabase",
+      "low-stock email. Flow 2: material issue request",
+      "verify",
+      "approval",
+      "update stock",
+      "notify via Gmail"
+    ],
+    "flowText": "Flow 1: receive materials -> standardise -> update stock in Sheets/Supabase -> low-stock email. Flow 2: material issue request -> verify -> approval -> update stock -> notify via Gmail.",
+    "tools": [
+      "Webhook",
+      "Google Sheets",
+      "Supabase",
+      "Gmail"
+    ],
+    "origin": "own",
+    "images": {
+      "diagram": "/library/wf-24.webp"
+    }
+  },
+  {
+    "id": "wf-25-voice-note-warehouse-stock-count-bot",
+    "code": "WF-25",
+    "kind": "n8n",
+    "category": "inventory",
+    "title": "Voice-Note Warehouse Stock Count Bot",
+    "problem": "Warehouse counts are slow and error-prone when typed by hand.",
+    "flow": [
+      "Telegram trigger",
+      "is it audio?",
+      "transcribe voice note (OpenAI)",
+      "AI agent extracts location + quantity",
+      "validate",
+      "update count in Google Sheets",
+      "Telegram reply with next location to count"
+    ],
+    "flowText": "Telegram trigger -> is it audio? -> transcribe voice note (OpenAI) -> AI agent extracts location + quantity -> validate -> update count in Google Sheets -> Telegram reply with next location to count.",
+    "tools": [
+      "Telegram",
+      "OpenAI (Whisper + GPT)",
+      "Google Sheets",
+      "AI Agent"
+    ],
+    "origin": "own",
+    "images": {
+      "diagram": "/library/wf-25.webp"
+    }
+  },
+  {
+    "id": "wf-26-abandoned-cart-recovery-with-ai-emails",
+    "code": "WF-26",
+    "kind": "n8n",
+    "category": "follow-up-tracking",
+    "title": "Abandoned Cart Recovery with AI Emails",
+    "problem": "Most abandoned carts are never followed up.",
+    "flow": [
+      "Get abandoned checkouts",
+      "wait 1 hour",
+      "recheck",
+      "is the customer still not converted?",
+      "AI writes a personal recovery email",
+      "send via Gmail",
+      "log to Google Sheets"
+    ],
+    "flowText": "Get abandoned checkouts -> wait 1 hour -> recheck -> is the customer still not converted? -> AI writes a personal recovery email -> send via Gmail -> log to Google Sheets.",
+    "tools": [
+      "Shopify (HTTP)",
+      "OpenAI",
+      "Gmail",
+      "Google Sheets",
+      "Wait"
+    ],
+    "origin": "own",
+    "images": {
+      "diagram": "/library/wf-26.webp"
+    }
+  },
+  {
+    "id": "wf-27-email-follow-up-sequence-stops-when-they-reply",
+    "code": "WF-27",
+    "kind": "n8n",
+    "category": "follow-up-tracking",
+    "title": "Email Follow-up Sequence (Stops When They Reply)",
+    "problem": "Leads go cold because nobody sends the 2nd and 3rd follow-up.",
+    "flow": [
+      "Hourly: get contacts from Google Sheets",
+      "send first emails. Separately: check Gmail threads",
+      "classify replies",
+      "if no reply, send the next follow-up in the same thread",
+      "update the sheet"
+    ],
+    "flowText": "Hourly: get contacts from Google Sheets -> send first emails. Separately: check Gmail threads -> classify replies -> if no reply, send the next follow-up in the same thread -> update the sheet.",
+    "tools": [
+      "Google Sheets",
+      "Gmail",
+      "Schedule",
+      "Sub-workflow"
+    ],
+    "origin": "own",
+    "images": {
+      "diagram": "/library/wf-27.webp"
+    }
+  },
+  {
+    "id": "wf-28-daily-review-request-emails",
+    "code": "WF-28",
+    "kind": "n8n",
+    "category": "follow-up-tracking",
+    "title": "Daily Review Request Emails",
+    "problem": "Happy customers rarely leave reviews unless asked at the right time.",
+    "flow": [
+      "Every day at 9am",
+      "read customer ledger in Google Sheets",
+      "decide who to ask today",
+      "send review request via Gmail",
+      "stamp the sheet as sent"
+    ],
+    "flowText": "Every day at 9am -> read customer ledger in Google Sheets -> decide who to ask today -> send review request via Gmail -> stamp the sheet as sent.",
+    "tools": [
+      "Google Sheets",
+      "Gmail",
+      "Schedule",
+      "Code"
+    ],
+    "origin": "own",
+    "images": {
+      "diagram": "/library/wf-28.webp"
+    }
+  },
+  {
+    "id": "wf-29-whatsapp-review-request-after-delivery",
+    "code": "WF-29",
+    "kind": "n8n",
+    "category": "follow-up-tracking",
+    "title": "WhatsApp Review Request After Delivery",
+    "problem": "Review requests by email get ignored; WhatsApp gets read.",
+    "flow": [
+      "WooCommerce order completed",
+      "loop orders",
+      "clean the WhatsApp number",
+      "check number via Rapiwa",
+      "send review request on WhatsApp",
+      "save status to Google Sheets"
+    ],
+    "flowText": "WooCommerce order completed -> loop orders -> clean the WhatsApp number -> check number via Rapiwa -> send review request on WhatsApp -> save status to Google Sheets.",
+    "tools": [
+      "WooCommerce",
+      "Rapiwa (WhatsApp)",
+      "Google Sheets"
+    ],
+    "origin": "own",
+    "images": {
+      "diagram": "/library/wf-29.webp"
+    }
+  },
+  {
+    "id": "wf-30-automatic-order-fulfilment",
+    "code": "WF-30",
+    "kind": "n8n",
+    "category": "follow-up-tracking",
+    "title": "Automatic Order Fulfilment",
+    "problem": "Fulfilling orders by hand slows delivery and customer updates.",
+    "flow": [
+      "Schedule",
+      "set config",
+      "get unfulfilled Shopify orders",
+      "filter",
+      "loop",
+      "get fulfillment orders",
+      "mark as fulfilled (Shopify API)"
+    ],
+    "flowText": "Schedule -> set config -> get unfulfilled Shopify orders -> filter -> loop -> get fulfillment orders -> mark as fulfilled (Shopify API).",
+    "tools": [
+      "Shopify",
+      "HTTP Request",
+      "Schedule",
+      "Loop"
+    ],
+    "origin": "own",
+    "images": {
+      "diagram": "/library/wf-30.webp"
+    }
+  },
+  {
+    "id": "wf-31-order-lookup-bot-for-store-owners",
+    "code": "WF-31",
+    "kind": "n8n",
+    "category": "follow-up-tracking",
+    "title": "Order Lookup Bot for Store Owners",
+    "problem": "Owners want order status on their phone without logging into Shopify.",
+    "flow": [
+      "Telegram command",
+      "Switch: 'all orders'",
+      "get orders",
+      "any?",
+      "send list; or 'order ID'",
+      "get order",
+      "clean up",
+      "send order details to Telegram"
+    ],
+    "flowText": "Telegram command -> Switch: 'all orders' -> get orders -> any? -> send list; or 'order ID' -> get order -> clean up -> send order details to Telegram.",
+    "tools": [
+      "Telegram",
+      "Shopify",
+      "Code"
+    ],
+    "origin": "own",
+    "images": {
+      "diagram": "/library/wf-31.webp"
+    }
+  },
+  {
+    "id": "cc-01-ai-receptionist-that-books-real-slots",
+    "code": "CC-01",
+    "kind": "claude-code",
+    "category": "ai-receptionist",
+    "title": "AI Receptionist that Books Real Slots",
+    "problem": "Answers calls and texts for an HVAC company, books jobs only into slots that are really free, and flags urgent no-heat calls.",
+    "flow": [
+      "Incoming message",
+      "script sends business info + open slots to Claude Code",
+      "Claude replies and decides if it can book",
+      "script double-checks the slot, books it and logs it"
+    ],
+    "flowText": "Incoming message → script sends business info + open slots to Claude Code → Claude replies and decides if it can book → script double-checks the slot, books it and logs it.",
+    "claudeRole": "Reads CLAUDE.md (receptionist rules), writes the reply, spots urgency, returns a booking as JSON.",
+    "tools": [
+      "Twilio / Vapi (calls & SMS)",
+      "Google Calendar",
+      "Google Sheets"
+    ],
+    "related": [
+      "WF-01",
+      "WF-02",
+      "WF-05"
+    ],
+    "origin": "own",
+    "images": {
+      "diagram": "/library/cc-01-diagram.webp",
+      "code": "/library/cc-01-code.webp",
+      "run": "/library/cc-01-run.webp"
+    }
+  },
+  {
+    "id": "cc-02-website-lead-score-crm-alert",
+    "code": "CC-02",
+    "kind": "claude-code",
+    "category": "crm-lead-capture",
+    "title": "Website Lead → Score → CRM → Alert",
+    "problem": "Every website lead is scored 1-10, saved to the CRM with a hot/warm/cold tier, gets a personal first reply, and hot leads alert the team.",
+    "flow": [
+      "Form leads (CSV)",
+      "Claude Code scores each one using the rules in CLAUDE.md",
+      "save to CRM",
+      "write first reply",
+      "if hot, send team alert"
+    ],
+    "flowText": "Form leads (CSV) → Claude Code scores each one using the rules in CLAUDE.md → save to CRM → write first reply → if hot, send team alert.",
+    "claudeRole": "Applies the scoring rubric, explains the score in one line, writes a reply that mentions the lead's exact problem.",
+    "tools": [
+      "Website form / webhook",
+      "HubSpot or GoHighLevel",
+      "Gmail",
+      "Slack"
+    ],
+    "related": [
+      "WF-08",
+      "WF-10",
+      "WF-11",
+      "WF-12"
+    ],
+    "origin": "own",
+    "images": {
+      "diagram": "/library/cc-02-diagram.webp",
+      "code": "/library/cc-02-code.webp",
+      "run": "/library/cc-02-run.webp"
+    }
+  },
+  {
+    "id": "cc-03-daily-low-stock-reorder-alert",
+    "code": "CC-03",
+    "kind": "claude-code",
+    "category": "inventory",
+    "title": "Daily Low-Stock Reorder Alert",
+    "problem": "Spots products that will run out before the supplier can deliver and tells the owner exactly how much to reorder.",
+    "flow": [
+      "Every morning: get products",
+      "Python works out days of stock left",
+      "items under 21 days go to Claude Code",
+      "Claude writes a short, prioritised reorder message",
+      "send to Slack"
+    ],
+    "flowText": "Every morning: get products → Python works out days of stock left → items under 21 days go to Claude Code → Claude writes a short, prioritised reorder message → send to Slack.",
+    "claudeRole": "Turns numbers into a clear message: most urgent first, reorder quantity for 45 days, warns when delivery will be too late.",
+    "tools": [
+      "Shopify",
+      "Slack (or WhatsApp / email)"
+    ],
+    "related": [
+      "WF-21",
+      "WF-22"
+    ],
+    "origin": "own",
+    "images": {
+      "diagram": "/library/cc-03-diagram.webp",
+      "code": "/library/cc-03-code.webp",
+      "run": "/library/cc-03-run.webp"
+    }
+  },
+  {
+    "id": "cc-04-abandoned-cart-recovery-emails",
+    "code": "CC-04",
+    "kind": "claude-code",
+    "category": "follow-up-tracking",
+    "title": "Abandoned Cart Recovery Emails",
+    "problem": "Writes a personal recovery email for each abandoned cart, but only when the cart is over 1 hour old, not bought, and not already emailed.",
+    "flow": [
+      "Every hour: abandoned checkouts",
+      "filter (old enough, not bought, not emailed)",
+      "Claude Code writes the email",
+      "send",
+      "remember it was sent"
+    ],
+    "flowText": "Every hour: abandoned checkouts → filter (old enough, not bought, not emailed) → Claude Code writes the email → send → remember it was sent.",
+    "claudeRole": "Writes subject + body that mention the exact products, adds free shipping only for carts over $60, follows the tone rules in CLAUDE.md.",
+    "tools": [
+      "Shopify",
+      "Gmail or Klaviyo",
+      "Google Sheets"
+    ],
+    "related": [
+      "WF-26"
+    ],
+    "origin": "own",
+    "images": {
+      "diagram": "/library/cc-04-diagram.webp",
+      "code": "/library/cc-04-code.webp",
+      "run": "/library/cc-04-run.webp"
+    }
+  },
+  {
+    "id": "cc-05-daily-business-report-agent",
+    "code": "CC-05",
+    "kind": "claude-code",
+    "category": "operations-reporting",
+    "title": "Daily Business Report Agent",
+    "problem": "Every weekday morning the owner gets a one-page report: headline, numbers, leads going cold and the top 3 actions for tomorrow.",
+    "flow": [
+      "cron runs a one-line script",
+      "Claude Code works as an agent: opens leads.csv and jobs.csv itself, works out the numbers and writes reports/daily-report.md"
+    ],
+    "flowText": "cron runs a one-line script → Claude Code works as an agent: opens leads.csv and jobs.csv itself, works out the numbers and writes reports/daily-report.md.",
+    "claudeRole": "Acts on its own: reads the files with its Read tool, writes the report with its Write tool, and explains any judgement calls it made.",
+    "tools": [
+      "Google Sheets / CRM exports",
+      "Gmail or Slack to deliver the report"
+    ],
+    "related": [
+      "WF-28 (scheduled pattern)"
+    ],
+    "origin": "own",
+    "images": {
+      "diagram": "/library/cc-05-diagram.webp",
+      "code": "/library/cc-05-code.webp",
+      "run": "/library/cc-05-run.webp"
+    }
+  }
+]

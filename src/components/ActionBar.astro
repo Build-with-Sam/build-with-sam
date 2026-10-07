@@ -1,0 +1,11 @@
+---
+// Mobile-only bottom bar; appears after the visitor scrolls past the first screen.
+import BookCall from './BookCall.astro';
+import WhatsApp from './WhatsApp.astro';
+interface Props { whatsappText?: string }
+const { whatsappText } = Astro.props;
+---
+<div class="action-bar" data-action-bar aria-label="Quick contact">
+  <BookCall source="mobile-bar" />
+  <WhatsApp label="WhatsApp" text={whatsappText} source="mobile-bar" />
+</div>

@@ -1,0 +1,42 @@
+---
+import { getCollection } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import WorkRow from '../../components/WorkRow.astro';
+import CtaBand from '../../components/CtaBand.astro';
+import { categories, tierLabel } from '../../data/categories';
+
+const work = (await getCollection('work')).sort((a, b) => a.data.order - b.data.order);
+const used = categories.filter((c) => work.some((w) => w.data.category === c.id));
+---
+<Base
+  title="Case studies: AI automation built for real businesses"
+  description="Client case studies: AI booking concierge, voice AI recruiting, WhatsApp lead intake, Claude lead scoring, n8n + GoHighLevel agents and AI publishing agents. Problem, system and result for each."
+>
+  <section class="page-hero">
+    <div class="wrap">
+      <p class="eyebrow"><span class="num">●</span> Case studies</p>
+      <h1>Problem, system, result.</h1>
+      <p class="lead">Projects delivered for clients, written up the way I'd explain them on a call: what was going wrong, what I built, how it runs, and what changed. Visuals are confidentiality-safe; no client data is shown.</p>
+      <dl class="facts" style="margin-top:40px">
+        <div><dt>{tierLabel.client}</dt><dd>Delivered work, described as built</dd></div>
+        <div><dt>{tierLabel.sanitized}</dt><dd>Delivered logic, synthetic data</dd></div>
+        <div><dt>{tierLabel.demo}</dt><dd>Purpose-built demonstrations (see the <a href="/library">Library</a>)</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  {used.map((c) => (
+    <section class="section section--tight" id={c.id}>
+      <div class="wrap">
+        <p class="eyebrow"><span class="num">●</span> {c.label}</p>
+        {work.filter((w) => w.data.category === c.id).map((entry) => <WorkRow entry={entry} headingLevel="h2" />)}
+      </div>
+    </section>
+  ))}
+
+  <section class="section section--tight">
+    <div class="wrap">
+      <CtaBand headline="Have a workflow like one of these?" source="work-index" />
+    </div>
+  </section>
+</Base>

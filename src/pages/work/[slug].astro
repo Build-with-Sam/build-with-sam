@@ -1,0 +1,147 @@
+---
+import { getCollection, render } from 'astro:content';
+import type { CollectionEntry } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import Label from '../../components/Label.astro';
+import Trace from '../../components/Trace.astro';
+import Figure from '../../components/Figure.astro';
+import Faq from '../../components/Faq.astro';
+import CtaBand from '../../components/CtaBand.astro';
+import LibCard from '../../components/LibCard.astro';
+import { categoryById } from '../../data/categories';
+import { site } from '../../data/site';
+
+export async function getStaticPaths() {
+  const work = (await getCollection('work')).sort((a, b) => a.data.order - b.data.order);
+  return work.map((entry, i) => ({ params: { slug: entry.id }, props: { entry, next: work[(i + 1) % work.length] } }));
+}
+
+interface Props { entry: CollectionEntry<'work'>; next: CollectionEntry<'work'> }
+const { entry, next } = Astro.props;
+const d = entry.data;
+const { Content } = await render(entry);
+const coverCaption = d.evidence.find((e) => e.src === d.cover.src)?.caption;
+const moreEvidence = d.evidence.filter((e) => e.src !== d.cover.src);
+const related = (await getCollection('library', (i) => !i.data.hidden && i.data.category === d.category)).slice(0, 3);
+const whatsappText = `Hi Sam, I read your "${d.title}" case study. I'd like to talk about something similar for my business.`;
+
+const jsonLd = [
+  {
+    '@type': 'Article',
+    headline: d.title,
+    description: d.summary,
+    image: new URL(d.cover.src, Astro.site).href,
+    author: { '@type': 'Person', name: site.person, url: Astro.site?.href },
+    publisher: { '@type': 'Organization', name: site.brand },
+    about: [categoryById[d.category].label, d.industry],
+    keywords: d.stack.join(', '),
+  },
+  ...(d.faq.length
+    ? [{ '@type': 'FAQPage', mainEntity: d.faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) }]
+    : []),
+  {
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: Astro.site?.href },
+      { '@type': 'ListItem', position: 2, name: 'Case studies', item: new URL('/work', Astro.site).href },
+      { '@type': 'ListItem', position: 3, name: d.title, item: new URL(`/work/${entry.id}`, Astro.site).href },
+    ],
+  },
+];
+---
+<Base title={`${d.title}: case study`} description={d.summary} image={d.cover.src} jsonLd={jsonLd} whatsappText={whatsappText} footerHeadline={d.cta}>
+  <article>
+    <header class="page-hero">
+      <div class="wrap">
+        <nav class="breadcrumb" aria-label="Breadcrumb"><a href="/work">Case studies</a><span>/</span><span>{categoryById[d.category].label}</span></nav>
+        <div class="btn-row" style="margin:0 0 20px"><Label tier={d.tier} /><span class="mono muted">{d.industry}</span></div>
+        <h1 class="cs-title">{d.headline}</h1>
+        <p class="lead">{d.summary}</p>
+      </div>
+    </header>
+
+    <div class="wrap">
+      <Figure src={d.cover.src} alt={d.cover.alt} caption={coverCaption} eager />
+      <dl class="facts cs-facts">
+        <div><dt>Project</dt><dd>{d.title}</dd></div>
+        <div><dt>Problem</dt><dd>{d.problem}</dd></div>
+        <div><dt>Result</dt><dd>{d.result}</dd></div>
+      </dl>
+    </div>
+
+    <section class="section">
+      <div class="wrap grid-12 cs-body">
+        <div class="span-7 prose"><Content /></div>
+        <aside class="span-5 cs-aside">
+          <div class="cs-sticky">
+            <p class="eyebrow">What happens, step by step</p>
+            <Trace items={d.trace} title="system trace" status={`${d.trace.length} steps`} />
+            <p class="eyebrow" style="margin-top:32px">Built with</p>
+            <ul class="chips">{d.stack.map((s) => <li>{s}</li>)}</ul>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    {moreEvidence.length > 0 && (
+      <section class="section section--surface" id="evidence">
+        <div class="wrap">
+          <div class="section-head">
+            <div style="grid-column:1/-1"><p class="eyebrow"><span class="num">●</span> Evidence</p></div>
+            <h2>What the system looks like.</h2>
+            <p class="lead">Click any image to enlarge. Representative visuals use placeholder or synthetic data to protect the client.</p>
+          </div>
+          <div class="evidence">
+            {moreEvidence.map((e, i) => <Figure src={e.src} alt={e.alt} caption={e.caption} index={i + 1} />)}
+          </div>
+        </div>
+      </section>
+    )}
+
+    {d.faq.length > 0 && (
+      <section class="section">
+        <div class="wrap grid-12">
+          <div class="span-5"><p class="eyebrow"><span class="num">●</span> Questions about the build</p><h2>Design choices, explained.</h2></div>
+          <div class="span-7"><Faq items={d.faq} /></div>
+        </div>
+      </section>
+    )}
+  </article>
+
+  <section class="section section--tight">
+    <div class="wrap">
+      <CtaBand headline={d.cta} whatsappText={whatsappText} source={`work-${entry.id}`} />
+    </div>
+  </section>
+
+  {related.length > 0 && (
+    <section class="section section--surface">
+      <div class="wrap">
+        <div class="section-head">
+          <div style="grid-column:1/-1"><p class="eyebrow"><span class="num">●</span> Related systems</p></div>
+          <h2>More in {categoryById[d.category].label}.</h2>
+        </div>
+        <div class="card-grid">{related.map((item) => <LibCard item={item} showCategory={false} />)}</div>
+      </div>
+    </section>
+  )}
+
+  <section class="section section--tight">
+    <div class="wrap next">
+      <span class="mono muted">Next case study</span>
+      <a href={`/work/${next.id}`}><span>{next.data.title}</span> →</a>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .cs-title { max-width: 24ch; font-size: clamp(2rem, 1.45rem + 2.3vw, 3.5rem); }
+  .cs-facts { margin-top: 32px; grid-template-columns: 1fr 1.6fr 1.6fr; }
+  @media (max-width: 860px) { .cs-facts { grid-template-columns: 1fr; } }
+  .cs-body { align-items: start; }
+  .cs-sticky { position: sticky; top: 96px; }
+  .evidence { display: grid; gap: clamp(40px, 5vw, 64px); }
+  .next { display: flex; flex-direction: column; gap: 10px; }
+  .next a { font-size: clamp(1.5rem, 1.2rem + 1.4vw, 2.4rem); font-weight: 600; letter-spacing: -0.02em; text-decoration: none; }
+  .next a:hover span { text-decoration: underline; text-decoration-color: var(--signal); text-underline-offset: 0.15em; }
+</style>

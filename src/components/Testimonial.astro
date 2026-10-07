@@ -1,0 +1,33 @@
+---
+// Tiffany's video testimonial. Captions are burned into the video; full transcript below for accessibility and search.
+interface Props { compact?: boolean }
+const { compact = false } = Astro.props;
+---
+<figure class="testimonial" data-reveal>
+  <div class="testimonial-video">
+    <video controls preload="none" playsinline poster="/video/tiffany-poster.webp" width="1280" height="720" aria-describedby="tiffany-transcript">
+      <source src="/video/tiffany-testimonial.mp4" type="video/mp4" />
+    </video>
+  </div>
+  <figcaption class="testimonial-quote">
+    <blockquote class="serif-quote">“He has been an absolutely vital member of the team.”</blockquote>
+    <p class="mono muted">Tiffany · client · Claude AI workflows for back-office operations</p>
+    {!compact && (
+      <details class="transcript" id="tiffany-transcript">
+        <summary class="mono">Read the transcript</summary>
+        <p>“Hi, my name is Tiffany, and I have worked with Sam on quite a few projects now. With every single project that I've worked with him on, he has been time-efficient, he has been diligent, he has been an absolutely vital member of the team. He has made sure that the work he has produced has been without error. He always checks back to make sure that it is exactly what I have asked for, what the client has asked for, and it's been a pleasure working with him. I will continue to work with him.”</p>
+      </details>
+    )}
+  </figcaption>
+</figure>
+
+<style>
+  .testimonial { margin: 0; display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: clamp(24px, 4vw, 56px); align-items: center; }
+  .testimonial-video { border-radius: var(--radius-lg); overflow: hidden; background: var(--console); border: 1px solid #0d0e11; }
+  .testimonial-video video { width: 100%; aspect-ratio: 16 / 9; background: var(--console); }
+  blockquote { margin: 0 0 18px; font-size: clamp(1.9rem, 1.4rem + 2vw, 3rem); line-height: 1.1; }
+  .transcript { margin-top: 20px; border-top: 1px solid var(--rule); padding-top: 14px; }
+  .transcript summary { cursor: pointer; color: var(--ink-2); }
+  .transcript p { margin-top: 12px; color: var(--ink-2); font-size: var(--fs-small); }
+  @media (max-width: 900px) { .testimonial { grid-template-columns: 1fr; } }
+</style>

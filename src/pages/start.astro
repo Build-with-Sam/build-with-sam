@@ -1,0 +1,109 @@
+---
+import Base from '../layouts/Base.astro';
+import WhatsApp from '../components/WhatsApp.astro';
+import { site } from '../data/site';
+---
+<Base
+  title="Start a project: book a call or message Sam on WhatsApp"
+  description="Book a 30-minute call, message on WhatsApp, or request a private AI receptionist demo. We'll find what's slowing your business down and map out what should be automated."
+  footerHeadline="Still deciding?"
+>
+  <section class="page-hero">
+    <div class="wrap">
+      <p class="eyebrow"><span class="num">●</span> Start</p>
+      <h1>Tell me what you want to automate.</h1>
+      <p class="lead">Give me 30 minutes. We'll find what's slowing you down and map out what should be automated, whether that's calls, leads, follow-up, your CRM or your store.</p>
+    </div>
+  </section>
+
+  <section class="section" style="padding-top:0">
+    <div class="wrap start-grid">
+      <div class="start-cal">
+        <div class="start-head">
+          <span class="mono">01 · Book a call</span>
+          <h2>Pick a time that suits you.</h2>
+        </div>
+        <div class="calendly-slot" data-calendly-inline data-url={`${site.calendly}?hide_gdpr_banner=1&utm_source=website&utm_medium=start-page`}>
+          <a class="btn btn--primary" href={site.calendly} target="_blank" rel="noopener">Open the booking calendar</a>
+          <p class="mono muted">Loading calendar…</p>
+        </div>
+      </div>
+
+      <div class="start-side">
+        <div class="start-card">
+          <span class="mono">02 · Prefer to message?</span>
+          <h2>WhatsApp me directly.</h2>
+          <p class="muted">Send a line about your business and what's eating your team's time. Messages come straight to me (WAT, UTC+1).</p>
+          <WhatsApp label={`WhatsApp ${site.whatsappDisplay}`} variant="primary" source="start" />
+          <p class="muted" style="font-size:var(--fs-small)">Prefer email? <a href={`mailto:${site.email}`}>{site.email}</a></p>
+        </div>
+
+        <form class="start-card" name="private-demo" method="POST" action="/thanks" data-netlify="true" netlify-honeypot="company_website">
+          <span class="mono">03 · Request a private demo</span>
+          <h2>See a system built around your business.</h2>
+          <input type="hidden" name="form-name" value="private-demo" />
+          <p class="visually-hidden"><label>Leave this empty <input name="company_website" tabindex="-1" autocomplete="off" /></label></p>
+          <label>Your name<input name="name" required autocomplete="name" /></label>
+          <label>Business name & website<input name="business" required autocomplete="organization" /></label>
+          <label>What would you like automated?
+            <select name="interest" required>
+              <option value="">Choose one</option>
+              <option>AI receptionist / missed calls</option>
+              <option>Lead capture & qualification</option>
+              <option>CRM automation</option>
+              <option>Follow-up, reviews & reactivation</option>
+              <option>E-commerce support or inventory</option>
+              <option>Something else</option>
+            </select>
+          </label>
+          <label>WhatsApp or email<input name="contact" required autocomplete="email" /></label>
+          <label>Anything I should know? <span class="muted">(optional)</span><textarea name="details" rows="3"></textarea></label>
+          <button class="btn btn--secondary" type="submit">Send request</button>
+          <p class="mono muted form-note">Your details are only used to reply to you. See <a href="/privacy">privacy</a>.</p>
+        </form>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<script>
+  // Load the inline Calendly widget only when the slot scrolls into view.
+  const slot = document.querySelector<HTMLElement>('[data-calendly-inline]');
+  if (slot) {
+    const io = new IntersectionObserver((entries) => {
+      if (!entries[0].isIntersecting) return;
+      io.disconnect();
+      const s = document.createElement('script');
+      s.src = 'https://assets.calendly.com/assets/external/widget.js';
+      s.async = true;
+      s.onload = () => {
+        slot.innerHTML = '';
+        (window as unknown as { Calendly: { initInlineWidget: (o: { url: string; parentElement: HTMLElement }) => void } }).Calendly.initInlineWidget({
+          url: slot.dataset.url!,
+          parentElement: slot,
+        });
+      };
+      document.head.append(s);
+    }, { rootMargin: '200px' });
+    io.observe(slot);
+  }
+</script>
+
+<style>
+  .start-grid { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: clamp(24px, 4vw, 48px); align-items: start; }
+  .start-head { margin-bottom: 16px; }
+  .start-head h2, .start-card h2 { font-size: 1.5rem; margin-top: 8px; }
+  .start-head .mono, .start-card > .mono { color: var(--signal); }
+  .calendly-slot { min-height: 700px; border: 1px solid var(--rule); border-radius: var(--radius-lg); background: var(--surface); display: grid; place-content: center; justify-items: center; gap: 12px; overflow: hidden; }
+  .calendly-slot :global(iframe) { width: 100%; min-height: 700px; }
+  .calendly-slot:has(iframe) { display: block; }
+  .start-side { display: grid; gap: 24px; }
+  .start-card { border: 1px solid var(--rule); border-radius: var(--radius-lg); background: var(--surface); padding: clamp(22px, 3vw, 32px); display: grid; gap: 14px; }
+  .start-card p { margin: 0; }
+  label { display: grid; gap: 6px; font-size: 0.9rem; font-weight: 500; }
+  input, select, textarea { font: inherit; font-weight: 400; min-height: 44px; padding: 10px 12px; border: 1px solid var(--rule-strong); border-radius: var(--radius); background: #fff; color: var(--ink); width: 100%; }
+  textarea { resize: vertical; }
+  input:focus, select:focus, textarea:focus { outline: 2px solid var(--signal); outline-offset: 1px; border-color: transparent; }
+  .form-note { font-size: 0.75rem; }
+  @media (max-width: 900px) { .start-grid { grid-template-columns: 1fr; } .calendly-slot, .calendly-slot :global(iframe) { min-height: 640px; } }
+</style>

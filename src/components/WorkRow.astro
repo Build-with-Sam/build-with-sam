@@ -1,0 +1,24 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import Label from './Label.astro';
+import { categoryById } from '../data/categories';
+interface Props { entry: CollectionEntry<'work'>; headingLevel?: 'h2' | 'h3' }
+const { entry, headingLevel = 'h3' } = Astro.props;
+const d = entry.data;
+const H = headingLevel;
+---
+<a class="work-row" href={`/work/${entry.id}`} data-reveal>
+  <div class="meta">
+    <div class="labels">
+      <Label tier={d.tier} />
+      <span class="mono muted">{categoryById[d.category].label}</span>
+    </div>
+    <H>{d.title}</H>
+    <p class="muted" style="margin:0">{d.headline}</p>
+    <span class="mono muted">{d.industry}</span>
+    <span class="link-arrow">Read the case study</span>
+  </div>
+  <div class="media">
+    <img src={d.cover.src} alt={d.cover.alt} loading="lazy" decoding="async" width="1600" height="900" />
+  </div>
+</a>

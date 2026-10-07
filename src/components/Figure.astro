@@ -1,0 +1,16 @@
+---
+import Icon from './Icon.astro';
+interface Props { src: string; alt: string; caption?: string; index?: number; eager?: boolean }
+const { src, alt, caption, index, eager = false } = Astro.props;
+---
+<figure class="figure">
+  <button type="button" data-zoom={src} data-alt={alt} data-caption={caption} aria-label={`Enlarge image: ${alt}`}>
+    <img src={src} alt={alt} loading={eager ? 'eager' : 'lazy'} decoding="async" />
+  </button>
+  {caption && (
+    <figcaption>
+      {index !== undefined && <span class="mono">FIG. {String(index).padStart(2, '0')}</span>}
+      {caption}
+    </figcaption>
+  )}
+</figure>

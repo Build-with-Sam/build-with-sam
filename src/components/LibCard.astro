@@ -1,0 +1,17 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import Label from './Label.astro';
+import { categoryById } from '../data/categories';
+interface Props { item: CollectionEntry<'library'>; showCategory?: boolean }
+const { item, showCategory = true } = Astro.props;
+const d = item.data;
+---
+<a class="lib-card" href={`/library/${item.id}`} data-category={d.category}>
+  <div class="top">
+    <span class="mono muted">{d.code} · {d.kind === 'n8n' ? 'n8n' : 'Claude Code'}</span>
+    <Label tier={d.origin === 'community' ? 'community' : 'demo'} />
+  </div>
+  <h3>{d.title}</h3>
+  <p>{d.problem}</p>
+  <span class="tools">{showCategory && `${categoryById[d.category].label} · `}{d.tools.slice(0, 4).join(' · ')}{d.tools.length > 4 && ' …'}</span>
+</a>

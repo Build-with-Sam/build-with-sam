@@ -1,0 +1,17 @@
+---
+import Base from '../layouts/Base.astro';
+import WhatsApp from '../components/WhatsApp.astro';
+---
+<Base title="Request received" description="Thanks, your request has been received." noindex>
+  <section class="page-hero">
+    <div class="wrap">
+      <p class="eyebrow"><span class="num">●</span> Request received</p>
+      <h1>Thanks. I'll be in touch shortly.</h1>
+      <p class="lead">I'll review what you sent and reply with next steps. If it's urgent, message me on WhatsApp.</p>
+      <div class="btn-row">
+        <WhatsApp source="thanks" text="Hi Sam, I just sent a demo request through your website." />
+        <a class="btn btn--secondary" href="/library">Browse the Systems Library</a>
+      </div>
+    </div>
+  </section>
+</Base>

@@ -1,0 +1,358 @@
+---
+// AI receptionist replay: plays a scripted call (left) against the system events it triggers (right),
+// then reveals the call summary, CRM record and team alert. Data: src/data/receptionist.ts
+import { business, steps, scenarios } from '../data/receptionist';
+import Icon from './Icon.astro';
+interface Props { autoplay?: boolean; id?: string }
+const { autoplay = true, id = 'replay' } = Astro.props;
+const data = { business, steps, scenarios };
+const first = scenarios[0];
+---
+<section class="replay console" data-replay data-autoplay={autoplay ? '' : undefined} id={id} aria-label="AI receptionist replay demo">
+  <div class="console-bar">
+    <span class="live">Replay</span>
+    <span class="rp-biz">{business.name}</span>
+    <span class="spacer"></span>
+    <span class="rp-tag">Demo build · fictional business</span>
+    <span class="rp-clock" data-clock aria-hidden="true">00:00</span>
+  </div>
+
+  <div class="rp-scenarios" role="tablist" aria-label="Choose a call scenario">
+    {scenarios.map((s, i) => (
+      <button type="button" role="tab" aria-selected={i === 0 ? 'true' : 'false'} data-scenario={i}>
+        <span>{s.label}</span>
+        <small>{s.hint}</small>
+      </button>
+    ))}
+  </div>
+
+  <div class="rp-body">
+    <div class="rp-call">
+      <div class="rp-head mono"><span>The call</span><span data-caller>{first.caller}</span></div>
+      <ol class="rp-transcript" data-transcript aria-live="polite">
+        <noscript>
+          {first.events.filter((e) => e.type === 'say').map((e: any) => (
+            <li class={`rp-say rp-say--${e.who}`}><span class="who">{e.who === 'agent' ? `${business.agent} · AI receptionist` : 'Caller'}</span>{e.text}</li>
+          ))}
+        </noscript>
+      </ol>
+      <div class="rp-start" data-start>
+        <button type="button" class="btn btn--primary" data-play-big><Icon name="play" /> Play the call</button>
+        <span class="mono">≈ 50 seconds · text replay</span>
+      </div>
+    </div>
+
+    <div class="rp-system">
+      <div class="rp-head mono"><span>What the system does</span><span data-progress>0/{steps.length}</span></div>
+      <ol class="rp-steps" data-steps>
+        {steps.map((s) => (
+          <li data-step={s.id}><span class="st-dot" aria-hidden="true"></span><span class="st-label">{s.label}</span><span class="st-detail" data-detail></span></li>
+        ))}
+      </ol>
+      <div class="rp-head mono rp-head--fields"><span>Captured fields</span></div>
+      <dl class="rp-fields" data-fields><div class="rp-empty mono">Waiting for the caller…</div></dl>
+    </div>
+  </div>
+
+  <div class="rp-controls">
+    <button type="button" class="rp-btn" data-toggle aria-label="Play"><Icon name="play" /></button>
+    <button type="button" class="rp-btn" data-restart aria-label="Restart"><Icon name="restart" /></button>
+    <div class="rp-bar" aria-hidden="true"><span data-bar></span></div>
+    <button type="button" class="rp-btn rp-btn--text mono" data-speed aria-label="Playback speed">1×</button>
+    <button type="button" class="rp-btn rp-btn--text mono" data-skip>Skip to result</button>
+  </div>
+
+  <div class="rp-results" data-results hidden>
+    <div class="rp-tabs" role="tablist" aria-label="What the business receives">
+      <button type="button" role="tab" aria-selected="true" data-tab="summary">Call summary</button>
+      <button type="button" role="tab" aria-selected="false" data-tab="crm">CRM record</button>
+      <button type="button" role="tab" aria-selected="false" data-tab="alert">Team alert</button>
+    </div>
+    <div class="rp-panel" data-panel="summary"></div>
+    <div class="rp-panel" data-panel="crm" hidden></div>
+    <div class="rp-panel" data-panel="alert" hidden></div>
+  </div>
+
+  <script type="application/json" data-replay-data set:html={JSON.stringify(data)} />
+</section>
+
+<script>
+  type Ev =
+    | { t: number; type: 'say'; who: 'caller' | 'agent'; text: string }
+    | { t: number; type: 'step'; id: string; detail: string; status?: string }
+    | { t: number; type: 'field'; key: string; value: string; tone?: string };
+  interface Scenario {
+    id: string; label: string; caller: string; events: Ev[];
+    summary: [string, string][];
+    crm: { name: string; pipeline: string; stage: string; tags: string[]; fields: [string, string][] };
+    alert: { title: string; tone: string; channel: string; lines: string[] };
+  }
+
+  const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  document.querySelectorAll<HTMLElement>('[data-replay]').forEach((root) => {
+    const data = JSON.parse(root.querySelector('[data-replay-data]')!.textContent!);
+    const scenarios: Scenario[] = data.scenarios;
+    const totalSteps: number = data.steps.length;
+    const agentName: string = data.business.agent;
+
+    const $ = <T extends Element = HTMLElement>(sel: string) => root.querySelector<T>(sel)!;
+    const transcript = $('[data-transcript]');
+    const fields = $('[data-fields]');
+    const clock = $('[data-clock]');
+    const bar = $('[data-bar]');
+    const progress = $('[data-progress]');
+    const toggle = $<HTMLButtonElement>('[data-toggle]');
+    const speedBtn = $<HTMLButtonElement>('[data-speed]');
+    const start = $('[data-start]');
+    const results = $('[data-results]');
+
+    let sc = 0, t = 0, idx = 0, playing = false, speed = 1, last = 0, done = 0, finished = false;
+    const scenario = () => scenarios[sc];
+    const duration = () => scenario().events[scenario().events.length - 1].t + 1;
+
+    const icon = (name: 'play' | 'pause') =>
+      name === 'play'
+        ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg>'
+        : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13M16 5.5v13" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
+
+    function setPlaying(p: boolean) {
+      playing = p;
+      toggle.innerHTML = icon(p ? 'pause' : 'play');
+      toggle.setAttribute('aria-label', p ? 'Pause' : finished ? 'Replay' : 'Play');
+      if (p) { start.hidden = true; last = performance.now(); requestAnimationFrame(frame); }
+    }
+
+    function reset() {
+      t = 0; idx = 0; done = 0; finished = false;
+      transcript.innerHTML = '';
+      fields.innerHTML = '<div class="rp-empty mono">Waiting for the caller…</div>';
+      root.querySelectorAll<HTMLElement>('[data-step]').forEach((li) => { li.className = ''; li.querySelector('[data-detail]')!.textContent = ''; });
+      results.hidden = true;
+      $('[data-caller]').textContent = scenario().caller;
+      render();
+    }
+
+    function apply(ev: Ev, instant = false) {
+      if (ev.type === 'say') {
+        const li = document.createElement('li');
+        li.className = `rp-say rp-say--${ev.who}${instant ? '' : ' is-new'}`;
+        li.innerHTML = `<span class="who">${ev.who === 'agent' ? `${esc(agentName)} · AI receptionist` : 'Caller'}</span>${esc(ev.text)}`;
+        transcript.append(li);
+        transcript.scrollTo({ top: transcript.scrollHeight, behavior: instant || reduced ? 'auto' : 'smooth' });
+      } else if (ev.type === 'step') {
+        const li = root.querySelector<HTMLElement>(`[data-step="${ev.id}"]`)!;
+        li.className = `is-${ev.status ?? 'done'}${instant ? '' : ' is-new'}`;
+        li.querySelector('[data-detail]')!.textContent = ev.detail;
+        done += 1;
+      } else {
+        fields.querySelector('.rp-empty')?.remove();
+        let row = fields.querySelector<HTMLElement>(`[data-key="${CSS.escape(ev.key)}"]`);
+        if (!row) {
+          row = document.createElement('div');
+          row.dataset.key = ev.key;
+          row.innerHTML = `<dt>${esc(ev.key)}</dt><dd></dd>`;
+          fields.append(row);
+        }
+        row.className = `${ev.tone ? `tone-${ev.tone}` : ''}${instant ? '' : ' is-new'}`;
+        row.querySelector('dd')!.textContent = ev.value;
+      }
+    }
+
+    function render() {
+      const s = Math.floor(t);
+      clock.textContent = `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+      bar.style.width = `${Math.min(100, (t / duration()) * 100)}%`;
+      progress.textContent = `${done}/${totalSteps}`;
+    }
+
+    function showResults() {
+      const s = scenario();
+      $('[data-panel="summary"]').innerHTML =
+        `<dl class="rp-summary">${s.summary.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>`;
+      $('[data-panel="crm"]').innerHTML = `
+        <div class="rp-crm">
+          <div class="rp-crm-head">
+            <span class="rp-avatar">${esc(s.crm.name.split(' ').map((p) => p[0]).join(''))}</span>
+            <div><strong>${esc(s.crm.name)}</strong><span>${esc(s.crm.pipeline)} → <b>${esc(s.crm.stage)}</b></span></div>
+          </div>
+          <ul class="rp-tags">${s.crm.tags.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
+          <dl>${s.crm.fields.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
+          <p class="rp-note">Rendered from the record the workflow writes. Fields map to GoHighLevel or HubSpot custom fields.</p>
+        </div>`;
+      $('[data-panel="alert"]').innerHTML = `
+        <div class="rp-alert rp-alert--${esc(s.alert.tone)}">
+          <div class="rp-alert-head"><span>${esc(s.alert.channel)}</span><span>now</span></div>
+          <strong>${esc(s.alert.title)}</strong>
+          ${s.alert.lines.map((l) => `<p>${esc(l)}</p>`).join('')}
+        </div>`;
+      results.hidden = false;
+      selectTab('summary');
+    }
+
+    function finish() {
+      finished = true;
+      setPlaying(false);
+      showResults();
+    }
+
+    function frame(now: number) {
+      if (!playing) return;
+      t += ((now - last) / 1000) * speed;
+      last = now;
+      const evs = scenario().events;
+      while (idx < evs.length && evs[idx].t <= t) apply(evs[idx++]);
+      render();
+      if (t >= duration()) { t = duration(); render(); finish(); return; }
+      requestAnimationFrame(frame);
+    }
+
+    function skipToEnd() {
+      const evs = scenario().events;
+      while (idx < evs.length) apply(evs[idx++], true);
+      t = duration();
+      render();
+      start.hidden = true;
+      finish();
+    }
+
+    function selectTab(name: string) {
+      root.querySelectorAll<HTMLButtonElement>('[data-tab]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === name)));
+      root.querySelectorAll<HTMLElement>('[data-panel]').forEach((p) => (p.hidden = p.dataset.panel !== name));
+    }
+
+    toggle.addEventListener('click', () => {
+      if (finished) { reset(); setPlaying(true); return; }
+      setPlaying(!playing);
+    });
+    $('[data-play-big]').addEventListener('click', () => setPlaying(true));
+    $('[data-restart]').addEventListener('click', () => { setPlaying(false); reset(); setPlaying(true); });
+    $('[data-skip]').addEventListener('click', () => { setPlaying(false); skipToEnd(); });
+    speedBtn.addEventListener('click', () => { speed = speed === 1 ? 2 : 1; speedBtn.textContent = `${speed}×`; });
+    root.querySelectorAll<HTMLButtonElement>('[data-tab]').forEach((b) => b.addEventListener('click', () => selectTab(b.dataset.tab!)));
+    root.querySelectorAll<HTMLButtonElement>('[data-scenario]').forEach((b) =>
+      b.addEventListener('click', () => {
+        sc = Number(b.dataset.scenario);
+        root.querySelectorAll('[data-scenario]').forEach((x) => x.setAttribute('aria-selected', String(x === b)));
+        setPlaying(false);
+        reset();
+        if (reduced) skipToEnd(); else setPlaying(true);
+      })
+    );
+
+    reset();
+    setPlaying(false);
+    if (reduced) { skipToEnd(); return; }
+    if (root.hasAttribute('data-autoplay')) {
+      const io = new IntersectionObserver((entries) => {
+        if (entries[0].isIntersecting) { io.disconnect(); if (!playing && t === 0) setPlaying(true); }
+      }, { threshold: 0.45 });
+      io.observe(root);
+    }
+  });
+</script>
+
+<style is:global>
+  .replay { --rp-h: 440px; }
+  .replay .rp-biz { color: var(--console-text); }
+  .replay .rp-tag { color: var(--signal-on-dark); }
+  .replay .rp-clock { font-variant-numeric: tabular-nums; margin-left: 8px; }
+  @media (max-width: 700px) { .replay .rp-tag { display: none; } }
+
+  .rp-scenarios { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-bottom: 1px solid var(--console-rule); }
+  .rp-scenarios button { text-align: left; padding: 14px 16px; background: transparent; border: 0; border-right: 1px solid var(--console-rule); color: var(--console-muted); cursor: pointer; display: grid; gap: 2px; font-size: 0.9rem; }
+  .rp-scenarios button:last-child { border-right: 0; }
+  .rp-scenarios button small { font-size: 0.78rem; opacity: 0.8; }
+  .rp-scenarios button:hover { color: var(--console-text); background: var(--console-2); }
+  .rp-scenarios button[aria-selected='true'] { color: var(--console-text); background: var(--console-2); box-shadow: inset 0 -2px 0 var(--signal-on-dark); }
+  @media (max-width: 700px) { .rp-scenarios button small { display: none; } .rp-scenarios button { font-size: 0.8rem; padding: 12px 10px; } }
+
+  .rp-body { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
+  .rp-call { position: relative; border-right: 1px solid var(--console-rule); }
+  .rp-head { display: flex; justify-content: space-between; gap: 12px; padding: 14px 18px 10px; color: var(--console-muted); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; }
+  .rp-head--fields { border-top: 1px solid var(--console-rule); margin-top: 6px; }
+
+  .rp-transcript { list-style: none; margin: 0; padding: 4px 18px 22px; height: var(--rp-h); overflow-y: auto; display: flex; flex-direction: column; gap: 12px; scrollbar-width: thin; scrollbar-color: var(--console-rule) transparent; }
+  .rp-say { max-width: 88%; padding: 10px 14px; border-radius: 12px; font-size: 0.95rem; line-height: 1.5; }
+  .rp-say .who { display: block; font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.04em; margin-bottom: 4px; color: var(--console-muted); }
+  .rp-say--agent { align-self: flex-start; background: var(--console-2); border: 1px solid var(--console-rule); border-top-left-radius: 4px; }
+  .rp-say--agent .who { color: var(--signal-on-dark); }
+  .rp-say--caller { align-self: flex-end; background: #2a2e36; border-top-right-radius: 4px; }
+  .rp-say.is-new { animation: rp-in 320ms var(--ease); }
+  @keyframes rp-in { from { opacity: 0; transform: translateY(6px); } }
+
+  .rp-start { position: absolute; inset: 44px 0 0 0; display: grid; place-content: center; justify-items: center; gap: 12px; background: linear-gradient(to bottom, rgba(23, 25, 30, 0.2), var(--console) 70%); color: var(--console-muted); }
+  .rp-start[hidden] { display: none; }
+
+  .rp-steps { list-style: none; margin: 0; padding: 2px 18px 8px; display: grid; gap: 2px; }
+  .rp-steps li { display: grid; grid-template-columns: 14px auto 1fr; gap: 10px; align-items: baseline; padding: 6px 0; font-size: 0.875rem; color: #5d626b; }
+  .rp-steps .st-dot { width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid currentColor; transform: translateY(-1px); }
+  .rp-steps .st-detail { font-family: var(--font-mono); font-size: 0.74rem; color: var(--console-muted); text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rp-steps li.is-done, .rp-steps li.is-urgent { color: var(--console-text); }
+  .rp-steps li.is-done .st-dot { background: var(--signal-on-dark); border-color: var(--signal-on-dark); }
+  .rp-steps li.is-urgent .st-dot { background: var(--urgent-on-dark); border-color: var(--urgent-on-dark); }
+  .rp-steps li.is-urgent .st-detail { color: var(--urgent-on-dark); }
+  .rp-steps li.is-skipped { color: var(--console-muted); }
+  .rp-steps li.is-skipped .st-label { text-decoration: line-through; text-decoration-color: var(--console-rule); }
+  .rp-steps li.is-new .st-dot { animation: rp-pop 420ms var(--ease); }
+  @keyframes rp-pop { 0% { transform: scale(0.4); } 60% { transform: scale(1.5); } 100% { transform: scale(1); } }
+  @media (max-width: 1080px) { .rp-steps .st-detail { grid-column: 2 / -1; text-align: left; white-space: normal; } }
+
+  .rp-fields { margin: 0; padding: 0 18px 20px; display: grid; gap: 0; }
+  .rp-fields > div { display: grid; grid-template-columns: 104px 1fr; gap: 12px; padding: 6px 8px; margin: 0 -8px; border-radius: 4px; font-size: 0.875rem; }
+  .rp-fields dt { font-family: var(--font-mono); font-size: 0.74rem; color: var(--console-muted); padding-top: 2px; }
+  .rp-fields dd { margin: 0; }
+  .rp-fields .tone-urgent dd { color: var(--urgent-on-dark); }
+  .rp-fields .tone-ok dd { color: var(--ok-on-dark); }
+  .rp-fields .is-new { animation: rp-flash 900ms var(--ease); }
+  @keyframes rp-flash { from { background: rgba(229, 138, 85, 0.22); } to { background: transparent; } }
+  .rp-fields > .rp-empty { display: block; color: #5d626b; padding: 6px 0; }
+
+  .rp-controls { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-top: 1px solid var(--console-rule); }
+  .rp-btn { display: inline-grid; place-items: center; min-width: 40px; height: 40px; border-radius: var(--radius); border: 1px solid var(--console-rule); background: transparent; color: var(--console-text); cursor: pointer; }
+  .rp-btn:hover { border-color: var(--console-muted); }
+  .rp-btn svg { width: 16px; height: 16px; }
+  .rp-btn--text { padding: 0 12px; font-size: 0.75rem; }
+  .rp-bar { flex: 1; height: 2px; background: var(--console-rule); border-radius: 2px; overflow: hidden; }
+  .rp-bar span { display: block; height: 100%; width: 0; background: var(--signal-on-dark); }
+  @media (max-width: 560px) { .rp-controls [data-skip] { padding: 0 8px; } }
+
+  .rp-results { border-top: 1px solid var(--console-rule); padding: 0 18px 22px; animation: rp-in 400ms var(--ease); }
+  .rp-tabs { display: flex; gap: 4px; padding: 14px 0; flex-wrap: wrap; }
+  .rp-tabs button { font-family: var(--font-mono); font-size: 0.78rem; padding: 8px 12px; border-radius: 999px; border: 1px solid var(--console-rule); background: transparent; color: var(--console-muted); cursor: pointer; }
+  .rp-tabs button[aria-selected='true'] { background: var(--console-text); color: var(--console); border-color: var(--console-text); }
+
+  .rp-summary { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 0 32px; }
+  .rp-summary > div { display: grid; grid-template-columns: 110px 1fr; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--console-rule); font-size: 0.9rem; }
+  .rp-summary dt { font-family: var(--font-mono); font-size: 0.74rem; color: var(--console-muted); padding-top: 2px; }
+  .rp-summary dd { margin: 0; }
+
+  .rp-crm { background: var(--surface); color: var(--ink); border-radius: 10px; padding: 18px; max-width: 640px; }
+  .rp-crm-head { display: flex; gap: 12px; align-items: center; padding-bottom: 14px; border-bottom: 1px solid var(--rule); }
+  .rp-crm-head strong { display: block; font-size: 1.05rem; }
+  .rp-crm-head span { font-size: 0.85rem; color: var(--ink-2); }
+  .rp-crm-head b { color: var(--ok); font-weight: 600; }
+  .rp-avatar { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--ink); color: var(--paper); font-family: var(--font-mono); font-size: 0.8rem; }
+  .rp-tags { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; padding: 12px 0; margin: 0; }
+  .rp-tags li { font-family: var(--font-mono); font-size: 0.72rem; border: 1px solid var(--rule-strong); border-radius: 4px; padding: 2px 7px; color: var(--ink-2); }
+  .rp-crm dl { margin: 0; }
+  .rp-crm dl > div { display: grid; grid-template-columns: 150px 1fr; gap: 12px; padding: 7px 0; border-top: 1px solid var(--rule); font-size: 0.875rem; }
+  .rp-crm dt { color: var(--ink-2); }
+  .rp-crm dd { margin: 0; }
+  .rp-note { font-size: 0.78rem; color: var(--ink-2); margin: 12px 0 0; }
+
+  .rp-alert { max-width: 420px; background: #23262d; border: 1px solid var(--console-rule); border-left: 3px solid var(--console-muted); border-radius: 10px; padding: 14px 16px; }
+  .rp-alert--urgent { border-left-color: var(--urgent-on-dark); }
+  .rp-alert--urgent strong { color: var(--urgent-on-dark); }
+  .rp-alert--normal { border-left-color: var(--ok-on-dark); }
+  .rp-alert-head { display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 0.72rem; color: var(--console-muted); margin-bottom: 8px; }
+  .rp-alert strong { display: block; letter-spacing: 0.02em; margin-bottom: 6px; }
+  .rp-alert p { margin: 2px 0; font-size: 0.875rem; color: var(--console-text); }
+
+  @media (max-width: 860px) {
+    .replay { --rp-h: 340px; }
+    .rp-body { grid-template-columns: 1fr; }
+    .rp-call { border-right: 0; border-bottom: 1px solid var(--console-rule); }
+  }
+</style>

@@ -1,0 +1,6 @@
+---
+import { tierLabel } from '../data/categories';
+interface Props { tier: keyof typeof tierLabel }
+const { tier } = Astro.props;
+---
+<span class={`label label--${tier}`}>{tierLabel[tier]}</span>

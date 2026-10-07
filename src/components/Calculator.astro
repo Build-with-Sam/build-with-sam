@@ -1,0 +1,61 @@
+---
+// Missed-call revenue estimate for home-service businesses. Pure client-side; nothing is sent anywhere.
+---
+<div class="calc" data-calc>
+  <div class="calc-inputs">
+    <label>
+      <span>Inbound calls per week</span>
+      <input type="number" inputmode="numeric" min="1" max="2000" value="60" data-in="calls" />
+    </label>
+    <label>
+      <span>Calls that go unanswered</span>
+      <span class="calc-suffix"><input type="number" inputmode="numeric" min="0" max="100" value="25" data-in="missed" /><i>%</i></span>
+    </label>
+    <label>
+      <span>Missed callers who would have booked</span>
+      <span class="calc-suffix"><input type="number" inputmode="numeric" min="0" max="100" value="40" data-in="book" /><i>%</i></span>
+    </label>
+    <label>
+      <span>Average job value</span>
+      <span class="calc-prefix"><i>$</i><input type="number" inputmode="numeric" min="0" max="100000" value="350" data-in="value" /></span>
+    </label>
+  </div>
+  <div class="calc-out console" aria-live="polite">
+    <span class="mono">Estimated revenue leaking each month</span>
+    <strong data-out="month">$0</strong>
+    <span class="mono" data-out="jobs">0 jobs / month</span>
+    <p>Calls go unanswered during jobs, at lunch and after hours. Use your own numbers. If they're even close, recovering a fraction of this pays for a receptionist.</p>
+  </div>
+</div>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-calc]').forEach((root) => {
+    const val = (k: string) => Math.max(0, Number(root.querySelector<HTMLInputElement>(`[data-in="${k}"]`)!.value) || 0);
+    const fmt = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
+    const update = () => {
+      const jobs = val('calls') * 4.33 * (Math.min(val('missed'), 100) / 100) * (Math.min(val('book'), 100) / 100);
+      root.querySelector('[data-out="month"]')!.textContent = fmt.format(jobs * val('value'));
+      root.querySelector('[data-out="jobs"]')!.textContent = `≈ ${Math.round(jobs)} lost jobs / month`;
+    };
+    root.addEventListener('input', update);
+    update();
+  });
+</script>
+
+<style>
+  .calc { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(24px, 4vw, 56px); align-items: stretch; }
+  .calc-inputs { display: grid; gap: 4px; border-top: 1px solid var(--ink); }
+  label { display: grid; grid-template-columns: 1fr 150px; gap: 16px; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--rule); font-size: var(--fs-small); }
+  input { width: 100%; min-height: 44px; padding: 0 12px; border: 1px solid var(--rule-strong); border-radius: var(--radius); background: var(--surface); font: inherit; font-family: var(--font-mono); text-align: right; color: var(--ink); }
+  input:focus { outline: 2px solid var(--signal); outline-offset: 1px; border-color: transparent; }
+  .calc-suffix, .calc-prefix { position: relative; display: block; }
+  .calc-suffix input { padding-right: 30px; }
+  .calc-prefix input { padding-left: 26px; }
+  .calc-suffix i, .calc-prefix i { position: absolute; top: 50%; transform: translateY(-50%); font-style: normal; font-family: var(--font-mono); color: var(--ink-2); }
+  .calc-suffix i { right: 12px; } .calc-prefix i { left: 12px; }
+  .calc-out { padding: clamp(24px, 3vw, 36px); display: flex; flex-direction: column; gap: 10px; justify-content: center; }
+  .calc-out .mono { color: var(--console-muted); }
+  .calc-out strong { font-size: clamp(2.6rem, 2rem + 3vw, 4.4rem); letter-spacing: -0.03em; line-height: 1; color: var(--signal-on-dark); font-variant-numeric: tabular-nums; font-weight: 600; }
+  .calc-out p { color: var(--console-muted); font-size: 0.875rem; margin: 10px 0 0; }
+  @media (max-width: 860px) { .calc { grid-template-columns: 1fr; } label { grid-template-columns: 1fr 120px; } }
+</style>

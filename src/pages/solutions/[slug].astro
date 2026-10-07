@@ -1,0 +1,184 @@
+---
+import { getCollection } from 'astro:content';
+import type { CollectionEntry } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import Replay from '../../components/Replay.astro';
+import WorkRow from '../../components/WorkRow.astro';
+import LibCard from '../../components/LibCard.astro';
+import Figure from '../../components/Figure.astro';
+import Faq from '../../components/Faq.astro';
+import CtaBand from '../../components/CtaBand.astro';
+import Calculator from '../../components/Calculator.astro';
+import BookCall from '../../components/BookCall.astro';
+import WhatsApp from '../../components/WhatsApp.astro';
+import Testimonial from '../../components/Testimonial.astro';
+import { site } from '../../data/site';
+
+export async function getStaticPaths() {
+  const solutions = await getCollection('solutions');
+  return solutions.map((s) => ({ params: { slug: s.id }, props: { solution: s } }));
+}
+
+interface Props { solution: CollectionEntry<'solutions'> }
+const { solution } = Astro.props;
+const d = solution.data;
+
+const work = (await getCollection('work', (w) => d.categories.includes(w.data.category))).sort((a, b) => a.data.order - b.data.order);
+const library = (await getCollection('library', (i) => !i.data.hidden && d.categories.includes(i.data.category) && !d.excludeItems.includes(i.data.code)))
+  .sort((a, b) => d.categories.indexOf(a.data.category) - d.categories.indexOf(b.data.category));
+const flagshipItem = d.flagshipItem ? library.find((i) => i.data.code === d.flagshipItem) : undefined;
+
+const jsonLd = [
+  {
+    '@type': 'Service',
+    name: d.seoTitle,
+    description: d.description,
+    serviceType: d.navLabel,
+    provider: { '@type': 'ProfessionalService', name: site.brand, url: Astro.site?.href },
+    areaServed: 'Worldwide',
+  },
+  {
+    '@type': 'FAQPage',
+    mainEntity: d.faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
+  },
+  {
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: Astro.site?.href },
+      { '@type': 'ListItem', position: 2, name: d.navLabel, item: new URL(`/solutions/${solution.id}`, Astro.site).href },
+    ],
+  },
+];
+---
+<Base title={d.seoTitle} description={d.description} jsonLd={jsonLd} whatsappText={d.whatsappText} footerHeadline={d.ctaHeadline}>
+  <section class="page-hero">
+    <div class="wrap">
+      <p class="eyebrow"><span class="num">●</span> {d.eyebrow}</p>
+      <h1>{d.headline}</h1>
+      <p class="lead">{d.intro}</p>
+      <div class="btn-row">
+        <BookCall source={`solution-${solution.id}-hero`} />
+        <WhatsApp text={d.whatsappText} source={`solution-${solution.id}-hero`} />
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--tight" aria-labelledby="leaks-h">
+    <div class="wrap">
+      <p class="eyebrow" id="leaks-h"><span class="num">01</span> Where the money leaks</p>
+      <ol class="sol-leaks">
+        {d.leaks.map((l, i) => (
+          <li data-reveal>
+            <span class="mono">{String(i + 1).padStart(2, '0')}</span>
+            <h2>{l.title}</h2>
+            <p>{l.text}</p>
+          </li>
+        ))}
+      </ol>
+    </div>
+  </section>
+
+  <section class="section section--surface" id="system">
+    <div class="wrap">
+      <div class="section-head">
+        <div style="grid-column:1/-1"><p class="eyebrow"><span class="num">02</span> {d.flagship === 'receptionist' ? 'Watch it work' : 'See it run'}</p></div>
+        <h2>{d.flagshipTitle}</h2>
+        <p class="lead">{d.flagshipText}</p>
+      </div>
+    </div>
+    {d.flagship === 'receptionist' ? (
+      <div class="wrap wrap-wide">
+        <Replay />
+        <p class="muted after-demo">Replay on a fictional business. <WhatsApp variant="ghost" label="Ask for a private live demo with your business name" text="Hi Sam, I watched the receptionist replay. Could you set up a private live demo for my business?" source={`solution-${solution.id}-demo`} /></p>
+      </div>
+    ) : flagshipItem && (
+      <div class="wrap">
+        <div class="flag-grid">
+          {flagshipItem.data.images.run && <Figure src={flagshipItem.data.images.run} alt={`Terminal output from a real run of ${flagshipItem.data.title}`} caption="Real output from running this system on demo data." />}
+          <div class="flag-copy">
+            <span class="mono muted">{flagshipItem.data.code} · Claude Code · demo build</span>
+            <h3>{flagshipItem.data.title}</h3>
+            <ol class="flow">{flagshipItem.data.flow.map((s) => <li>{s}</li>)}</ol>
+            <a class="link-arrow" href={`/library/${flagshipItem.id}`}>See the diagram and the code</a>
+          </div>
+        </div>
+      </div>
+    )}
+  </section>
+
+  {d.calculator && (
+    <section class="section" id="calculator">
+      <div class="wrap">
+        <div class="section-head">
+          <div style="grid-column:1/-1"><p class="eyebrow"><span class="num">03</span> What missed calls cost you</p></div>
+          <h2>Run your own numbers.</h2>
+          <p class="lead">A rough monthly estimate of jobs that never get booked because nobody picked up.</p>
+        </div>
+        <Calculator />
+      </div>
+    </section>
+  )}
+
+  {work.length > 0 && (
+    <section class="section" id="work">
+      <div class="wrap">
+        <div class="section-head">
+          <div style="grid-column:1/-1"><p class="eyebrow"><span class="num">{d.calculator ? '04' : '03'}</span> Related client work</p></div>
+          <h2>Built for real businesses.</h2>
+          <p class="lead">Delivered projects using the same building blocks: AI conversations, qualification, booking, CRM updates and human hand-off.</p>
+        </div>
+        {work.map((entry) => <WorkRow entry={entry} />)}
+      </div>
+    </section>
+  )}
+
+  <section class="section section--surface" id="library">
+    <div class="wrap">
+      <div class="section-head">
+        <div style="grid-column:1/-1"><p class="eyebrow"><span class="num">●</span> From the Systems Library</p></div>
+        <h2>{library.length} more systems for {d.navLabel.toLowerCase()}.</h2>
+        <p class="lead">Demo builds in n8n and Claude Code, each with a diagram, the problem it solves and how it runs.</p>
+      </div>
+      <div class="card-grid">
+        {library.map((item) => <LibCard item={item} />)}
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="testimonial">
+    <div class="wrap">
+      <p class="eyebrow"><span class="num">●</span> In a client's words</p>
+      <Testimonial compact />
+    </div>
+  </section>
+
+  <section class="section section--surface" id="faq">
+    <div class="wrap grid-12">
+      <div class="span-5">
+        <p class="eyebrow"><span class="num">●</span> Questions</p>
+        <h2>Before you ask.</h2>
+      </div>
+      <div class="span-7"><Faq items={d.faq} /></div>
+    </div>
+  </section>
+
+  <section class="section section--tight">
+    <div class="wrap">
+      <CtaBand headline={d.ctaHeadline} whatsappText={d.whatsappText} source={`solution-${solution.id}-cta`} />
+    </div>
+  </section>
+</Base>
+
+<style>
+  .sol-leaks { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 40px; border-top: 1px solid var(--ink); }
+  .sol-leaks li { padding: 28px 0 8px; }
+  .sol-leaks .mono { color: var(--signal); }
+  .sol-leaks h2 { font-size: clamp(1.35rem, 1.15rem + 0.8vw, 1.8rem); margin: 12px 0 10px; letter-spacing: -0.02em; }
+  .sol-leaks p { color: var(--ink-2); }
+  @media (max-width: 860px) { .sol-leaks { grid-template-columns: 1fr; } .sol-leaks li { border-bottom: 1px solid var(--rule); } }
+  .after-demo { margin-top: 20px; }
+  .flag-grid { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: clamp(24px, 4vw, 56px); align-items: start; }
+  .flag-copy h3 { margin: 10px 0 20px; font-size: 1.5rem; }
+  .flag-copy .flow { margin-bottom: 20px; font-size: var(--fs-small); }
+  @media (max-width: 900px) { .flag-grid { grid-template-columns: 1fr; } }
+</style>

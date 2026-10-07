@@ -1,0 +1,18 @@
+---
+// "Book a call": opens the Calendly popup (script loads on first click). Falls back to the Calendly page without JS.
+import { site } from '../data/site';
+import Icon from './Icon.astro';
+interface Props { label?: string; variant?: 'primary' | 'secondary' | 'ghost'; size?: 'small'; source?: string; class?: string }
+const { label = 'Book a call', variant = 'primary', size, source = 'site', class: extra = '' } = Astro.props;
+---
+<a
+  href={site.calendly}
+  class:list={['btn', `btn--${variant}`, size && `btn--${size}`, extra]}
+  data-calendly
+  data-source={source}
+  target="_blank"
+  rel="noopener"
+>
+  {variant !== 'ghost' && <Icon name="calendar" />}
+  <span>{label}</span>
+</a>

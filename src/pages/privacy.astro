@@ -1,0 +1,33 @@
+---
+import Base from '../layouts/Base.astro';
+import { site } from '../data/site';
+---
+<Base title="Privacy" description="How Build with Sam handles the information you share through this website.">
+  <section class="page-hero">
+    <div class="wrap">
+      <p class="eyebrow"><span class="num">●</span> Privacy</p>
+      <h1>Privacy, in plain English.</h1>
+      <p class="lead">Last updated 7 October 2026.</p>
+    </div>
+  </section>
+  <section class="section" style="padding-top:0">
+    <div class="wrap prose">
+      <h2>What I collect</h2>
+      <p>Only what you choose to send: your name, business, contact details and message when you submit the demo-request form, book a call through Calendly, or message me on WhatsApp or email.</p>
+      <h2>How it's used</h2>
+      <p>To reply to you, prepare for our conversation and, if we work together, deliver the project. I don't sell or share your details, and I don't add you to marketing lists without asking.</p>
+      <h2>Services involved</h2>
+      <ul>
+        <li><strong>Netlify</strong> hosts this site and processes form submissions.</li>
+        <li><strong>Calendly</strong> handles call bookings under its own privacy policy.</li>
+        <li><strong>WhatsApp</strong> carries messages you start from this site.</li>
+      </ul>
+      <h2>Analytics & cookies</h2>
+      <p>This site doesn't set advertising or tracking cookies. If privacy-friendly, cookieless analytics are enabled, they count page visits and button clicks in aggregate, without identifying you.</p>
+      <h2>Demos</h2>
+      <p>Demo builds and the receptionist replay use fictional businesses and made-up customer data. Client case studies use confidentiality-safe visuals with placeholder or synthetic data.</p>
+      <h2>Your choices</h2>
+      <p>Ask me at any time to see, correct or delete what you've sent: <a href={`mailto:${site.email}`}>{site.email}</a>.</p>
+    </div>
+  </section>
+</Base>

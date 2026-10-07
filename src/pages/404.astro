@@ -1,0 +1,30 @@
+---
+import Base from '../layouts/Base.astro';
+import Trace from '../components/Trace.astro';
+---
+<Base title="Page not found" description="This page doesn't exist." noindex>
+  <section class="page-hero">
+    <div class="wrap grid-12" style="align-items:center">
+      <div class="span-6">
+        <p class="eyebrow"><span class="num">404</span> Not found</p>
+        <h1>This lead went nowhere.</h1>
+        <p class="lead">The page you're looking for doesn't exist. Luckily, every system I build has an error path.</p>
+        <div class="btn-row">
+          <a class="btn btn--primary" href="/">Back to home</a>
+          <a class="btn btn--secondary" href="/library">Browse the library</a>
+        </div>
+      </div>
+      <div class="span-6">
+        <Trace
+          title="request · error path"
+          status="handled"
+          items={[
+            { time: '00:00:00', label: 'request.received', detail: 'GET ' + Astro.url.pathname },
+            { time: '00:00:01', label: 'route.lookup', detail: 'No matching page' },
+            { time: '00:00:01', label: 'fallback.triggered', detail: 'Showing helpful links instead of a dead end', tone: 'ok' },
+          ]}
+        />
+      </div>
+    </div>
+  </section>
+</Base>

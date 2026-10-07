@@ -1,0 +1,134 @@
+---
+import { getCollection, getEntry } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import Replay from '../../components/Replay.astro';
+import WorkRow from '../../components/WorkRow.astro';
+import LibCard from '../../components/LibCard.astro';
+import Figure from '../../components/Figure.astro';
+import CtaBand from '../../components/CtaBand.astro';
+import WhatsApp from '../../components/WhatsApp.astro';
+import BookCall from '../../components/BookCall.astro';
+
+const recruiting = await getEntry('work', 'ai-recruiting-voice-automation');
+const medspa = await getEntry('work', 'med-spa-ai-booking-concierge');
+const cc01 = (await getCollection('library', (i) => i.data.code === 'CC-01'))[0];
+const voice = await getCollection('library', (i) => ['WF-03', 'WF-04', 'WF-06'].includes(i.data.code));
+const whatsappText = "Hi Sam, I watched the AI receptionist demo. I'd like a private live demo for my business.";
+
+const jsonLd = {
+  '@type': 'WebPage',
+  name: 'AI Receptionist Demo: HVAC call replay',
+  description: 'Interactive replay of an AI receptionist answering calls for a demo HVAC company: urgency detection, booking, CRM update, call summary and dispatcher alert.',
+  about: ['AI receptionist', 'Voice AI', 'HVAC', 'Call automation'],
+};
+---
+<Base
+  title="AI Receptionist Demo: watch an AI answer, qualify and book an HVAC call"
+  description="Interactive replay of an AI receptionist for a demo HVAC company. Watch it detect an emergency, book the job, update the CRM, write the call summary and alert the dispatcher."
+  jsonLd={jsonLd}
+  whatsappText={whatsappText}
+  footerHeadline="Want this answering your phones?"
+>
+  <section class="page-hero">
+    <div class="wrap">
+      <p class="eyebrow"><span class="num">●</span> Flagship demo · AI receptionist</p>
+      <h1>The call is the easy part. Watch what happens around it.</h1>
+      <p class="lead">An AI receptionist only matters if it's connected to the business. This replay shows a call for <strong>Ridgeline Heating & Air</strong>, a fictional HVAC company, and every system event it triggers: urgency, booking, CRM, summary and dispatch. Pick a scenario.</p>
+    </div>
+  </section>
+
+  <section class="section section--tight" style="padding-top:0">
+    <div class="wrap wrap-wide">
+      <Replay />
+    </div>
+    <div class="wrap">
+      <div class="demo-explain">
+        <div>
+          <p class="eyebrow">What you're looking at</p>
+          <ul class="ticks">
+            <li><strong>Left:</strong> the conversation, as the caller hears it.</li>
+            <li><strong>Right:</strong> each system step, lit up the moment it happens, with the fields captured live.</li>
+            <li><strong>After the call:</strong> the summary, CRM record and team alert your business would receive.</li>
+          </ul>
+        </div>
+        <div>
+          <p class="eyebrow">Honest labels</p>
+          <p class="muted">This is a scripted replay on a fictional business, so there are no phone costs and no real customer data. The logic mirrors a working Claude Code receptionist (CC-01) and production voice systems I've built with Retell and Vapi.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--surface">
+    <div class="wrap">
+      <div class="private">
+        <div>
+          <p class="eyebrow"><span class="num">●</span> Hear it live</p>
+          <h2>Want to hear it answer as <em class="serif-quote">your</em> business?</h2>
+          <p class="lead">I'll set up a private live demo using your business name, services and hours, then call it with you on a short video call. No public number, no spam, just your use case.</p>
+        </div>
+        <div class="btn-row">
+          <WhatsApp label="Request a private demo" text={whatsappText} variant="primary" source="demo-private" />
+          <BookCall variant="secondary" label="Book a call instead" source="demo-private" />
+        </div>
+      </div>
+    </div>
+  </section>
+
+  {cc01 && (
+    <section class="section">
+      <div class="wrap">
+        <div class="section-head">
+          <div style="grid-column:1/-1"><p class="eyebrow"><span class="num">●</span> Under the hood</p></div>
+          <h2>The same scenario, run for real.</h2>
+          <p class="lead">The emergency call above mirrors this Claude Code receptionist: it reads the business rules from CLAUDE.md, checks real open slots, books the job and marks it urgent.</p>
+        </div>
+        <div class="grid-12" style="align-items:start">
+          <div class="span-7">{cc01.data.images.run && <Figure src={cc01.data.images.run} alt="Terminal output of the Claude Code receptionist booking Dana Reyes and marking the job urgent" caption="Real output from CC-01 on demo data: the booking and the URGENT flag were decided by Claude." />}</div>
+          <div class="span-5">{cc01.data.images.diagram && <Figure src={cc01.data.images.diagram} alt="Diagram: call or text in, Claude Code decides using rules, business info and open slots, then books, logs and replies" caption="How it's wired." />}</div>
+        </div>
+      </div>
+    </section>
+  )}
+
+  <section class="section section--surface">
+    <div class="wrap">
+      <div class="section-head">
+        <div style="grid-column:1/-1"><p class="eyebrow"><span class="num">●</span> Production voice work</p></div>
+        <h2>Voice AI I've shipped for clients.</h2>
+        <p class="lead">The building blocks behind the demo: natural conversation, a model that decides, and a backend that books, logs and notifies reliably.</p>
+      </div>
+      {recruiting && <WorkRow entry={recruiting} headingLevel="h3" />}
+      {medspa && <WorkRow entry={medspa} headingLevel="h3" />}
+    </div>
+  </section>
+
+  {voice.length > 0 && (
+    <section class="section">
+      <div class="wrap">
+        <div class="section-head">
+          <div style="grid-column:1/-1"><p class="eyebrow"><span class="num">●</span> Receptionist backends</p></div>
+          <h2>Different stacks, same job.</h2>
+          <p class="lead">Receptionist workflows on Retell, Vapi and ElevenLabs. Pick the platform that suits your budget and phone setup.</p>
+        </div>
+        <div class="card-grid">{voice.map((i) => <LibCard item={i} showCategory={false} />)}</div>
+      </div>
+    </section>
+  )}
+
+  <section class="section section--tight">
+    <div class="wrap">
+      <CtaBand headline="Ready to stop missing calls?" whatsappText={whatsappText} source="demo-bottom" />
+    </div>
+  </section>
+</Base>
+
+<style>
+  .demo-explain { display: grid; grid-template-columns: 1fr 1fr; gap: 24px 56px; margin-top: 40px; }
+  .ticks { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; color: var(--ink-2); }
+  .ticks strong { color: var(--ink); }
+  .private { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 24px 56px; align-items: end; }
+  .private h2 em { font-size: 1.08em; }
+  .private .lead { margin-top: 1.2rem; }
+  @media (max-width: 860px) { .demo-explain, .private { grid-template-columns: 1fr; } }
+</style>

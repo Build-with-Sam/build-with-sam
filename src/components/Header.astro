@@ -1,0 +1,52 @@
+---
+import { site, solutionsNav, mainNav } from '../data/site';
+import BookCall from './BookCall.astro';
+import WhatsApp from './WhatsApp.astro';
+const path = Astro.url.pathname.replace(/\/$/, '') || '/';
+const isCurrent = (href: string) => path === href || path.startsWith(href + '/');
+---
+<header class="site-header" data-header>
+  <div class="wrap">
+    <a class="brand" href="/" aria-label={`${site.brand}, home`}>
+      <span class="brand-mark" aria-hidden="true">B<span>S</span></span>
+      {site.brand}
+    </a>
+
+    <nav class="nav" aria-label="Main">
+      <details class="nav-drop" data-dropdown>
+        <summary>Solutions</summary>
+        <div class="nav-drop-panel">
+          {solutionsNav.map((s) => (
+            <a href={s.href} aria-current={isCurrent(s.href) ? 'page' : undefined}>
+              {s.label}
+              <small>{s.note}</small>
+            </a>
+          ))}
+        </div>
+      </details>
+      {mainNav.map((n) => (
+        <a href={n.href} aria-current={isCurrent(n.href) ? 'page' : undefined}>{n.label}</a>
+      ))}
+    </nav>
+    <div class="nav-actions">
+      <WhatsApp variant="icon" source="header" />
+      <BookCall size="small" source="header" />
+    </div>
+
+    <details class="menu-toggle" data-dropdown>
+      <summary aria-label="Open menu">Menu</summary>
+      <nav class="menu-panel" aria-label="Mobile">
+        <span class="mono">Solutions</span>
+        {solutionsNav.map((s) => <a href={s.href}>{s.label}</a>)}
+        <span class="mono">Explore</span>
+        <a href="/">Home</a>
+        {mainNav.map((n) => <a href={n.href}>{n.label}</a>)}
+        <a href="/start">Start a project</a>
+        <div class="btn-row">
+          <BookCall source="mobile-menu" />
+          <WhatsApp label="WhatsApp" source="mobile-menu" />
+        </div>
+      </nav>
+    </details>
+  </div>
+</header>

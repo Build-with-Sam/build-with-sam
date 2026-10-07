@@ -1,0 +1,169 @@
+---
+import '@fontsource-variable/geist';
+import '@fontsource-variable/geist-mono';
+import '@fontsource/instrument-serif/400-italic.css';
+import '../styles/global.css';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import ActionBar from '../components/ActionBar.astro';
+import { site } from '../data/site';
+
+interface Props {
+  title: string;
+  description: string;
+  image?: string;
+  jsonLd?: Record<string, unknown> | Record<string, unknown>[];
+  footerHeadline?: string;
+  whatsappText?: string;
+  noindex?: boolean;
+}
+
+const { title, description, image = '/og-default.png', jsonLd, footerHeadline, whatsappText, noindex = false } = Astro.props;
+const canonical = new URL(Astro.url.pathname, Astro.site);
+const fullTitle = title.includes(site.brand) ? title : `${title} | ${site.brand}`;
+const ogImage = new URL(image, Astro.site);
+const graphs = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    {noindex && <meta name="robots" content="noindex" />}
+    <meta name="theme-color" content="#f4f2ec" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="sitemap" href="/sitemap-index.xml" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={site.brand} />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    {graphs.map((g) => <script type="application/ld+json" set:html={JSON.stringify({ '@context': 'https://schema.org', ...g })} />)}
+
+    <script is:inline>document.documentElement.classList.add('js');</script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <Header />
+    <main id="main">
+      <slot />
+    </main>
+    <Footer headline={footerHeadline} whatsappText={whatsappText} />
+    <ActionBar whatsappText={whatsappText} />
+
+    <dialog class="lightbox" data-lightbox aria-label="Image viewer">
+      <button class="close" type="button" data-lightbox-close aria-label="Close image">×</button>
+      <img alt="" />
+      <p></p>
+    </dialog>
+
+    <script>
+      import { site } from '../data/site';
+
+      type Props = Record<string, string>;
+      const track = (event: string, props: Props = {}) => {
+        const w = window as unknown as { plausible?: (e: string, o: { props: Props }) => void; dataLayer?: unknown[] };
+        w.plausible?.(event, { props });
+        (w.dataLayer ||= []).push({ event, ...props });
+      };
+
+      // Header border on scroll + mobile action bar visibility
+      const header = document.querySelector('[data-header]');
+      const bar = document.querySelector('[data-action-bar]');
+      const onScroll = () => {
+        const y = window.scrollY;
+        header?.classList.toggle('is-scrolled', y > 8);
+        bar?.classList.toggle('is-visible', y > window.innerHeight * 0.6);
+      };
+      onScroll();
+      window.addEventListener('scroll', onScroll, { passive: true });
+
+      // Close dropdowns on outside click / Escape
+      const drops = document.querySelectorAll<HTMLDetailsElement>('[data-dropdown]');
+      document.addEventListener('click', (e) => {
+        drops.forEach((d) => { if (d.open && !d.contains(e.target as Node)) d.open = false; });
+      });
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape') drops.forEach((d) => (d.open = false)); });
+
+      // Reveal + trace playback when scrolled into view
+      const io = new IntersectionObserver(
+        (entries) => entries.forEach((en) => {
+          if (!en.isIntersecting) return;
+          en.target.classList.add(en.target.matches('[data-animate]') ? 'is-playing' : 'is-in');
+          io.unobserve(en.target);
+        }),
+        { threshold: 0.2 }
+      );
+      document.querySelectorAll('[data-reveal], .trace[data-animate]').forEach((el) => io.observe(el));
+
+      // Calendly popup, loaded on first use
+      let calendlyLoading: Promise<void> | null = null;
+      const loadCalendly = () =>
+        (calendlyLoading ||= new Promise<void>((resolve, reject) => {
+          const css = document.createElement('link');
+          css.rel = 'stylesheet';
+          css.href = 'https://assets.calendly.com/assets/external/widget.css';
+          document.head.append(css);
+          const s = document.createElement('script');
+          s.src = 'https://assets.calendly.com/assets/external/widget.js';
+          s.async = true;
+          s.onload = () => resolve();
+          s.onerror = () => reject();
+          document.head.append(s);
+        }));
+
+      document.addEventListener('click', async (e) => {
+        const a = (e.target as Element).closest<HTMLAnchorElement>('a[data-calendly]');
+        if (!a || e.metaKey || e.ctrlKey || e.shiftKey) return;
+        e.preventDefault();
+        const source = a.dataset.source || 'site';
+        track('Book call click', { source, page: location.pathname });
+        try {
+          await loadCalendly();
+          const url = `${site.calendly}?hide_gdpr_banner=1&utm_source=website&utm_medium=${encodeURIComponent(source)}&utm_content=${encodeURIComponent(location.pathname)}`;
+          (window as unknown as { Calendly: { initPopupWidget: (o: { url: string }) => void } }).Calendly.initPopupWidget({ url });
+        } catch {
+          window.open(a.href, '_blank', 'noopener');
+        }
+      });
+
+      window.addEventListener('message', (e) => {
+        if (e.origin === 'https://calendly.com' && e.data?.event === 'calendly.event_scheduled') {
+          track('Call booked', { page: location.pathname });
+        }
+      });
+
+      // Generic click tracking (WhatsApp etc.)
+      document.addEventListener('click', (e) => {
+        const el = (e.target as Element).closest<HTMLElement>('[data-track]');
+        if (el) track(el.dataset.track!, { source: el.dataset.source || '', page: location.pathname });
+      });
+
+      // Lightbox for evidence images
+      const dlg = document.querySelector<HTMLDialogElement>('[data-lightbox]');
+      document.addEventListener('click', (e) => {
+        const btn = (e.target as Element).closest<HTMLButtonElement>('[data-zoom]');
+        if (!btn || !dlg) return;
+        const img = dlg.querySelector('img')!;
+        img.src = btn.dataset.zoom!;
+        img.alt = btn.dataset.alt || '';
+        dlg.querySelector('p')!.textContent = btn.dataset.caption || '';
+        dlg.showModal();
+      });
+      dlg?.addEventListener('click', (e) => {
+        if (e.target === dlg || (e.target as Element).closest('[data-lightbox-close]')) dlg.close();
+      });
+    </script>
+  </body>
+</html>

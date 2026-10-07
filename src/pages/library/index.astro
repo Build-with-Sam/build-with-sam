@@ -1,0 +1,77 @@
+---
+import { getCollection } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import LibCard from '../../components/LibCard.astro';
+import CtaBand from '../../components/CtaBand.astro';
+import { categories } from '../../data/categories';
+
+const items = (await getCollection('library', (i) => !i.data.hidden)).sort(
+  (a, b) => categories.findIndex((c) => c.id === a.data.category) - categories.findIndex((c) => c.id === b.data.category) || a.data.code.localeCompare(b.data.code)
+);
+const n8n = items.filter((i) => i.data.kind === 'n8n').length;
+const cc = items.filter((i) => i.data.kind === 'claude-code').length;
+---
+<Base
+  title="Systems Library: AI automation workflows in n8n and Claude Code"
+  description={`${items.length} automation systems with diagrams: AI receptionists, CRM lead capture, follow-up, e-commerce support, inventory and reporting. Built in n8n and Claude Code.`}
+>
+  <section class="page-hero">
+    <div class="wrap">
+      <p class="eyebrow"><span class="num">●</span> Systems Library</p>
+      <h1>{items.length} systems, grouped by the problem they solve.</h1>
+      <p class="lead">Demo builds I keep alongside client work: {n8n} visual workflows in n8n and {cc} Claude Code systems with real run output. Each page shows the problem, how it runs and the diagram. Click a category or browse everything.</p>
+    </div>
+  </section>
+
+  <section class="section section--tight" style="padding-top:0">
+    <div class="wrap">
+      <div class="filters" role="toolbar" aria-label="Filter by category" data-filters>
+        <button type="button" class="filter" aria-pressed="true" data-filter="all">All<span class="count">{items.length}</span></button>
+        {categories.map((c) => {
+          const count = items.filter((i) => i.data.category === c.id).length;
+          return count > 0 && (
+            <button type="button" class="filter" aria-pressed="false" data-filter={c.id}>{c.label}<span class="count">{count}</span></button>
+          );
+        })}
+      </div>
+      <p class="mono muted" data-filter-note aria-live="polite"></p>
+      <div class="card-grid" data-grid>
+        {items.map((item) => <LibCard item={item} />)}
+      </div>
+      <p class="mono muted" style="margin-top:20px">Demo builds run on sample data. Items marked “Adapted n8n template” started from an n8n community template.</p>
+    </div>
+  </section>
+
+  <section class="section section--tight">
+    <div class="wrap">
+      <CtaBand headline="See one that fits your business?" text="Tell me which system caught your eye. I'll show you how it would connect to your tools, live on a call." source="library-index" />
+    </div>
+  </section>
+</Base>
+
+<script>
+  import { categories } from '../../data/categories';
+  const bar = document.querySelector<HTMLElement>('[data-filters]');
+  const cards = [...document.querySelectorAll<HTMLElement>('[data-grid] [data-category]')];
+  const note = document.querySelector<HTMLElement>('[data-filter-note]');
+
+  const apply = (id: string, push = true) => {
+    bar?.querySelectorAll<HTMLButtonElement>('[data-filter]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.filter === id)));
+    let shown = 0;
+    cards.forEach((c) => { const on = id === 'all' || c.dataset.category === id; c.hidden = !on; if (on) shown++; });
+    const cat = categories.find((c) => c.id === id);
+    if (note) note.textContent = cat ? `${shown} systems · ${cat.blurb}` : '';
+    if (push) {
+      const url = new URL(location.href);
+      if (id === 'all') url.searchParams.delete('c'); else url.searchParams.set('c', id);
+      history.replaceState(null, '', url);
+    }
+  };
+
+  bar?.addEventListener('click', (e) => {
+    const b = (e.target as Element).closest<HTMLButtonElement>('[data-filter]');
+    if (b) apply(b.dataset.filter!);
+  });
+  const initial = new URLSearchParams(location.search).get('c');
+  if (initial && categories.some((c) => c.id === initial)) apply(initial, false);
+</script>

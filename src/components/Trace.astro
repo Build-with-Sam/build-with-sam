@@ -1,0 +1,28 @@
+---
+// Dark "event log" panel: a system's steps drawing in one by one when scrolled into view.
+interface Item { label: string; detail?: string; time?: string; tone?: 'ok' }
+interface Props { items: Item[]; title?: string; status?: string; animate?: boolean; startSeconds?: number }
+const { items, title = 'event log', status = 'completed', animate = true, startSeconds = 0 } = Astro.props;
+const stamp = (i: number) => {
+  const s = startSeconds + i * 1.4;
+  const mm = String(Math.floor(s / 60)).padStart(2, '0');
+  const ss = (s % 60).toFixed(1).padStart(4, '0');
+  return `+${mm}:${ss}`;
+};
+---
+<div class="console">
+  <div class="console-bar">
+    <span class="live">{title}</span>
+    <span class="spacer"></span>
+    <span>{status}</span>
+  </div>
+  <ol class="trace" data-animate={animate ? '' : undefined}>
+    {items.map((it, i) => (
+      <li style={`--i:${i}`} class:list={[!animate && 'is-done', it.tone === 'ok' && 'is-ok']}>
+        <time>{it.time ?? stamp(i)}</time>
+        <span class="dot" aria-hidden="true"></span>
+        <span class="ev"><b>{it.label}</b>{it.detail && <small>{it.detail}</small>}</span>
+      </li>
+    ))}
+  </ol>
+</div>

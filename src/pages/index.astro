@@ -1,0 +1,279 @@
+---
+import { getCollection } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import Trace from '../components/Trace.astro';
+import Replay from '../components/Replay.astro';
+import WorkRow from '../components/WorkRow.astro';
+import Testimonial from '../components/Testimonial.astro';
+import BookCall from '../components/BookCall.astro';
+import WhatsApp from '../components/WhatsApp.astro';
+import { site } from '../data/site';
+import { categories } from '../data/categories';
+
+const work = (await getCollection('work')).sort((a, b) => a.data.order - b.data.order);
+const featured = work.filter((w) => w.data.featured).slice(0, 3);
+const library = (await getCollection('library')).filter((i) => !i.data.hidden);
+const countFor = (id: string) => library.filter((i) => i.data.category === id).length + work.filter((w) => w.data.category === id).length;
+
+const heroTrace = [
+  { time: '21:14:02', label: 'call.received', detail: 'Inbound call · after hours · +1 937-555-0142' },
+  { time: '21:14:09', label: 'intent.detected', detail: 'Furnace repair, no heat since last night' },
+  { time: '21:14:10', label: 'urgency.assessed', detail: 'HIGH · elderly occupant (82)' },
+  { time: '21:14:31', label: 'calendar.checked', detail: '3 open slots · earliest Thu 09:00' },
+  { time: '21:14:43', label: 'job.booked', detail: 'Thu 8 Oct, 09:00 · Dana Reyes', tone: 'ok' as const },
+  { time: '21:14:44', label: 'crm.updated', detail: 'Stage → Booked · tags: urgent, no-heat' },
+  { time: '21:14:45', label: 'dispatcher.notified', detail: 'SMS + #dispatch with full call summary' },
+];
+
+const process = [
+  ['Map', 'Walk through how work actually moves today: calls, forms, inboxes, spreadsheets, CRM.'],
+  ['Find the leak', 'Pinpoint where leads wait, follow-ups drop or hours disappear, and what it costs.'],
+  ['Design', 'Agree the system on one page: triggers, decisions, the rules AI follows, and where a person steps in.'],
+  ['Build', 'Claude, n8n, GoHighLevel, HubSpot, voice agents, APIs. Whatever fits your stack, not mine.'],
+  ['Test', 'Run real scenarios, edge cases and failure paths before anything touches a customer.'],
+  ['Launch', 'Go live with you watching, with documentation and accounts that stay in your name.'],
+  ['Monitor', 'Alerts, logs and a short review loop so the system improves instead of quietly drifting.'],
+];
+
+const jsonLd = [
+  {
+    '@type': 'Person',
+    '@id': `${Astro.site}#person`,
+    name: site.person,
+    alternateName: 'Sam',
+    jobTitle: 'AI Automation Engineer',
+    image: new URL('/images/people/sam-desk.webp', Astro.site).href,
+    url: Astro.site?.href,
+    worksFor: { '@id': `${Astro.site}#business` },
+    knowsAbout: ['AI automation', 'AI receptionists', 'Voice AI', 'CRM automation', 'Lead qualification', 'n8n', 'Claude', 'Claude Code', 'GoHighLevel', 'HubSpot', 'Retell AI', 'Vapi', 'Twilio', 'Supabase'],
+    address: { '@type': 'PostalAddress', addressLocality: 'Lagos', addressCountry: 'NG' },
+  },
+  {
+    '@type': 'ProfessionalService',
+    '@id': `${Astro.site}#business`,
+    name: site.brand,
+    description: site.positioning,
+    url: Astro.site?.href,
+    founder: { '@id': `${Astro.site}#person` },
+    areaServed: 'Worldwide',
+    telephone: `+${site.whatsappNumber}`,
+    knowsAbout: categories.map((c) => c.label),
+  },
+  {
+    '@type': 'VideoObject',
+    name: 'Client testimonial: Tiffany on working with Sam',
+    description: 'A client describes working with Sam on Claude AI workflows: time-efficient, diligent, error-free and a vital member of the team.',
+    thumbnailUrl: new URL('/video/tiffany-poster.webp', Astro.site).href,
+    contentUrl: new URL('/video/tiffany-testimonial.mp4', Astro.site).href,
+    uploadDate: '2026-10-05',
+    duration: 'PT31S',
+  },
+];
+---
+<Base
+  title={`${site.brand}: AI automation that closes the leaks in your business`}
+  description="AI receptionists, lead qualification, CRM automation and follow-up systems. Built by Tochukwu Samuel Onwegba (Sam) with Claude, n8n, GoHighLevel and voice AI. See the work, watch the demo, book a call."
+  jsonLd={jsonLd}
+>
+  <!-- Hero -->
+  <section class="hero">
+    <div class="wrap grid-12">
+      <div class="hero-copy span-7">
+        <p class="eyebrow"><span class="num">●</span> AI automation engineer · {site.brand}</p>
+        <h1>I find where your business loses leads, time and revenue, and build the AI systems that close the gap.</h1>
+        <p class="lead">Receptionists that answer every call. Leads qualified and in the CRM in seconds. Follow-ups that never get forgotten. Systems you can watch working, below.</p>
+        <div class="btn-row">
+          <BookCall source="hero" />
+          <a class="btn btn--secondary" href="#work">See the work</a>
+        </div>
+        <p class="hero-note"><WhatsApp variant="ghost" label="Or message me on WhatsApp" source="hero" /></p>
+      </div>
+      <div class="hero-visual span-5">
+        <Trace items={heroTrace} title="ridgeline-receptionist · run 2041" status="43s · 7 events" />
+        <p class="mono muted hero-caption">An event log from the receptionist demo: one after-hours call, from ring to dispatcher, without anyone picking up the phone.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 01 Leaks -->
+  <section class="section" id="leaks">
+    <div class="wrap">
+      <div class="section-head">
+        <div style="grid-column:1/-1"><p class="eyebrow"><span class="num">01</span> Where businesses leak</p></div>
+        <h2>Most businesses don't have a people problem. They have a process problem.</h2>
+        <p class="lead">Pick the one that sounds familiar. Each links to systems I've built for exactly that.</p>
+      </div>
+      <ol class="leaks">
+        {categories.map((c, i) => (
+          <li data-reveal>
+            <a href={`/library?c=${c.id}`}>
+              <span class="n">{String(i + 1).padStart(2, '0')}</span>
+              <h3>{c.leak}</h3>
+              <span class="count">{countFor(c.id)} systems →</span>
+              <p>{c.blurb}</p>
+            </a>
+          </li>
+        ))}
+      </ol>
+    </div>
+  </section>
+
+  <!-- 02 Flagship demo -->
+  <section class="section section--surface" id="demo">
+    <div class="wrap">
+      <div class="section-head">
+        <div style="grid-column:1/-1"><p class="eyebrow"><span class="num">02</span> Flagship system · AI receptionist</p></div>
+        <h2>Don't take my word for it. Watch it take a call.</h2>
+        <p class="lead">A replay of the receptionist handling calls for a demo HVAC company. The conversation is on the left; everything it triggers, from urgency and booking to CRM and dispatch, is on the right.</p>
+      </div>
+    </div>
+    <div class="wrap wrap-wide">
+      <Replay />
+      <div class="demo-after">
+        <p class="muted">This is a replay on a fictional business. <strong>Want to hear it answer your own calls?</strong> I'll set up a private live demo for your business.</p>
+        <div class="btn-row">
+          <WhatsApp label="Request a private demo" text="Hi Sam, I watched the AI receptionist replay. I'd like a private live demo for my business." source="home-demo" />
+          <a class="link-arrow" href="/demos/ai-receptionist">Open the full demo</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 03 Selected work -->
+  <section class="section" id="work">
+    <div class="wrap">
+      <div class="section-head">
+        <div style="grid-column:1/-1"><p class="eyebrow"><span class="num">03</span> Selected work</p></div>
+        <h2>Systems running inside real businesses.</h2>
+        <p class="lead">Client projects, described as delivered. Visuals are confidentiality-safe representations; no client data is shown.</p>
+      </div>
+      <div>
+        {featured.map((entry) => <WorkRow entry={entry} />)}
+      </div>
+      <p style="margin-top:32px"><a class="link-arrow" href="/work">All {work.length} case studies</a></p>
+    </div>
+  </section>
+
+  <!-- 04 Client voice -->
+  <section class="section section--surface" id="testimonial">
+    <div class="wrap">
+      <p class="eyebrow"><span class="num">04</span> In a client's words</p>
+      <Testimonial />
+    </div>
+  </section>
+
+  <!-- 05 Library -->
+  <section class="section" id="library">
+    <div class="wrap">
+      <div class="section-head">
+        <div style="grid-column:1/-1"><p class="eyebrow"><span class="num">05</span> Systems Library</p></div>
+        <h2>{library.length} working systems across {categories.length} categories.</h2>
+        <p class="lead">Beyond client work, I keep a library of demo builds in n8n and Claude Code. Each one has a diagram, the problem it solves and how it runs.</p>
+      </div>
+      <div class="cat-index">
+        {categories.map((c) => {
+          const items = library.filter((i) => i.data.category === c.id);
+          return (
+            <a class="cat" href={`/library?c=${c.id}`} data-reveal>
+              <span class="mono muted">{items.length} systems</span>
+              <h3>{c.label}</h3>
+              <ul>{items.slice(0, 3).map((i) => <li>{i.data.title}</li>)}</ul>
+              <span class="link-arrow">Browse</span>
+            </a>
+          );
+        })}
+      </div>
+    </div>
+  </section>
+
+  <!-- 06 Approach -->
+  <section class="section section--surface" id="approach">
+    <div class="wrap">
+      <div class="section-head">
+        <div style="grid-column:1/-1"><p class="eyebrow"><span class="num">06</span> How I work</p></div>
+        <h2>Process first. Tools second.</h2>
+        <p class="lead">Automation that isn't built around how your business really runs just moves the mess somewhere faster.</p>
+      </div>
+      <ol class="process">
+        {process.map(([title, text], i) => (
+          <li data-reveal>
+            <span class="mono">{String(i + 1).padStart(2, '0')}</span>
+            <h3>{title}</h3>
+            <p>{text}</p>
+          </li>
+        ))}
+      </ol>
+      <div class="fails">
+        <div>
+          <p class="eyebrow">When automation fails</p>
+          <h3>Every system I ship has an answer for "what if it breaks?"</h3>
+        </div>
+        <ul>
+          <li><strong>Retries & error paths:</strong> a failed API call or message is caught and retried, not silently dropped.</li>
+          <li><strong>Human hand-off:</strong> AI works inside rules you set. Anything outside them goes to a person with full context.</li>
+          <li><strong>Alerts, not dashboards:</strong> you hear about problems by email, SMS or Slack without having to watch a screen.</li>
+          <li><strong>State & logs:</strong> every lead, call and job is traceable, so nothing is contacted twice or lost in between.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 07 About -->
+  <section class="section" id="about">
+    <div class="wrap grid-12 about">
+      <div class="span-5">
+        <img src="/images/people/sam-desk.webp" alt="Tochukwu Samuel Onwegba (Sam) smiling at his desk with a laptop" width="880" height="1024" loading="lazy" decoding="async" />
+      </div>
+      <div class="span-7 about-copy">
+        <p class="eyebrow"><span class="num">07</span> Who you'll work with</p>
+        <h2>I'm Tochukwu Samuel Onwegba. Build with Sam.</h2>
+        <p class="lead">Leads wait too long for replies, follow-ups get forgotten, CRMs become messy, and valuable hours disappear into work that shouldn't need a person.</p>
+        <p>That's where I come in. I build AI and automation systems that respond to leads, qualify prospects, automate follow-ups, keep CRMs updated, and connect the moving parts of a business, so opportunities don't quietly slip through the cracks.</p>
+        <dl class="facts" style="margin-top:28px">
+          <div><dt>Based in</dt><dd>{site.location} · {site.timezone}</dd></div>
+          <div><dt>Works with</dt><dd>Clients worldwide, async-friendly</dd></div>
+          <div><dt>Builds with</dt><dd>Claude, n8n, GoHighLevel, HubSpot, Retell, Vapi, Twilio</dd></div>
+        </dl>
+        <p style="margin-top:24px"><a class="link-arrow" href="/about">More about me</a></p>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .hero { padding-block: clamp(40px, 6vw, 88px) clamp(48px, 6vw, 88px); }
+  .hero .grid-12 { align-items: center; }
+  .hero h1 { font-size: var(--fs-hero); letter-spacing: -0.035em; line-height: 1.04; max-width: 19ch; }
+  .hero .lead { margin-top: 1.6rem; }
+  .hero .btn-row { margin-top: 2.2rem; }
+  .hero-note { margin-top: 0.75rem; }
+  .hero-caption { margin-top: 14px; max-width: 52ch; font-size: 0.75rem; }
+  @media (min-width: 901px) { .hero-copy { padding-right: 12px; } }
+
+  .demo-after { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px 32px; align-items: center; margin-top: 28px; }
+  .demo-after p { margin: 0; max-width: 56ch; }
+
+  .cat-index { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); border-top: 1px solid var(--ink); }
+  .cat { display: flex; flex-direction: column; gap: 10px; padding: 28px 28px 28px 0; border-bottom: 1px solid var(--rule); text-decoration: none; color: inherit; }
+  .cat h3 { font-size: 1.35rem; }
+  .cat:hover h3 { color: var(--signal); }
+  .cat ul { list-style: none; padding: 0; margin: 4px 0 6px; color: var(--ink-2); font-size: var(--fs-small); display: grid; gap: 4px; }
+  .cat ul li::before { content: '— '; color: var(--rule-strong); }
+
+  .process { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 0; border-top: 1px solid var(--ink); }
+  .process li { padding: 24px 24px 28px 0; border-bottom: 1px solid var(--rule); }
+  .process .mono { color: var(--signal); }
+  .process h3 { margin: 10px 0 8px; font-size: 1.2rem; }
+  .process p { color: var(--ink-2); font-size: var(--fs-small); margin: 0; }
+  .fails { margin-top: clamp(48px, 6vw, 80px); display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 24px 48px; padding: clamp(28px, 4vw, 48px); border-radius: var(--radius-lg); background: var(--console); color: var(--console-text); }
+  .fails .eyebrow { color: var(--signal-on-dark); }
+  .fails h3 { font-size: clamp(1.4rem, 1.2rem + 0.9vw, 2rem); letter-spacing: -0.02em; line-height: 1.15; }
+  .fails ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 14px; color: var(--console-muted); font-size: var(--fs-small); }
+  .fails strong { color: var(--console-text); font-weight: 550; }
+  @media (max-width: 860px) { .fails { grid-template-columns: 1fr; } }
+
+  .about { align-items: center; }
+  .about img { width: 100%; border-radius: var(--radius-lg); aspect-ratio: 880 / 1024; object-fit: cover; }
+  .about-copy h2 { margin-bottom: 1.2rem; }
+  .about-copy p:not(.lead):not(.eyebrow) { max-width: var(--measure); color: #2b2e35; }
+</style>

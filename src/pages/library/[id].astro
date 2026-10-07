@@ -1,0 +1,144 @@
+---
+import { getCollection } from 'astro:content';
+import type { CollectionEntry } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import Label from '../../components/Label.astro';
+import Figure from '../../components/Figure.astro';
+import CtaBand from '../../components/CtaBand.astro';
+import LibCard from '../../components/LibCard.astro';
+import WorkRow from '../../components/WorkRow.astro';
+import { categoryById } from '../../data/categories';
+
+export async function getStaticPaths() {
+  const items = await getCollection('library', (i) => !i.data.hidden);
+  return items.map((item) => ({ params: { id: item.id }, props: { item } }));
+}
+
+interface Props { item: CollectionEntry<'library'> }
+const { item } = Astro.props;
+const d = item.data;
+const cat = categoryById[d.category];
+const all = await getCollection('library', (i) => !i.data.hidden);
+const counterpart = d.related?.length
+  ? all.filter((i) => d.related!.includes(i.data.code))
+  : all.filter((i) => i.data.related?.includes(d.code));
+const siblings = all.filter((i) => i.data.category === d.category && i.id !== item.id && !counterpart.includes(i)).slice(0, 3);
+const caseStudy = (await getCollection('work', (w) => w.data.category === d.category)).sort((a, b) => a.data.order - b.data.order)[0];
+const kind = d.kind === 'n8n' ? 'n8n workflow' : 'Claude Code system';
+const whatsappText = `Hi Sam, I saw "${d.title}" (${d.code}) in your Systems Library. Could something like this work for my business?`;
+const description = `${d.problem} ${kind} using ${d.tools.slice(0, 5).join(', ')}.`;
+
+const jsonLd = [
+  {
+    '@type': 'CreativeWork',
+    name: d.title,
+    description,
+    genre: cat.label,
+    keywords: d.tools.join(', '),
+    image: d.images.diagram ? new URL(d.images.diagram, Astro.site).href : undefined,
+    creator: { '@type': 'Person', name: 'Tochukwu Samuel Onwegba' },
+  },
+  {
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: Astro.site?.href },
+      { '@type': 'ListItem', position: 2, name: 'Systems Library', item: new URL('/library', Astro.site).href },
+      { '@type': 'ListItem', position: 3, name: d.title, item: new URL(`/library/${item.id}`, Astro.site).href },
+    ],
+  },
+];
+---
+<Base title={`${d.title} (${kind})`} description={description} image={d.images.diagram ?? undefined} jsonLd={jsonLd} whatsappText={whatsappText}>
+  <section class="page-hero">
+    <div class="wrap">
+      <nav class="breadcrumb" aria-label="Breadcrumb"><a href="/library">Systems Library</a><span>/</span><a href={`/library?c=${cat.id}`}>{cat.label}</a></nav>
+      <div class="btn-row" style="margin:0 0 20px">
+        <Label tier={d.origin === 'community' ? 'community' : 'demo'} />
+        <span class="mono muted">{d.code} · {kind}</span>
+      </div>
+      <h1 class="lib-title">{d.title}</h1>
+      <p class="lead">{d.problem}</p>
+    </div>
+  </section>
+
+  <section class="section section--tight" style="padding-top:0">
+    <div class="wrap grid-12 lib-body">
+      <div class="span-7">
+        {d.images.diagram && <Figure src={d.images.diagram} alt={`${kind} diagram for ${d.title}`} caption={d.kind === 'n8n' ? 'Workflow canvas. Click to enlarge and follow each branch.' : 'How the system is wired: trigger, what Claude Code reads, and the actions it takes.'} eager />}
+      </div>
+      <div class="span-5">
+        <p class="eyebrow">How it runs</p>
+        <ol class="flow">{d.flow.map((s) => <li>{s}</li>)}</ol>
+        {d.claudeRole && (
+          <>
+            <p class="eyebrow" style="margin-top:28px">What Claude Code does here</p>
+            <p>{d.claudeRole}</p>
+          </>
+        )}
+        <p class="eyebrow" style="margin-top:28px">{d.kind === 'n8n' ? 'Tools & integrations' : 'Connects to when live'}</p>
+        <ul class="chips">{d.tools.map((t) => <li>{t}</li>)}</ul>
+      </div>
+    </div>
+  </section>
+
+  {(d.images.run || d.images.code) && (
+    <section class="section section--surface">
+      <div class="wrap">
+        <div class="section-head">
+          <div style="grid-column:1/-1"><p class="eyebrow"><span class="num">●</span> Evidence</p></div>
+          <h2>The code, and a real run.</h2>
+          <p class="lead">Business rules live in plain English in CLAUDE.md, and a small script calls Claude Code headlessly. The run below is real output on fictional demo data.</p>
+        </div>
+        <div class="evidence">
+          {d.images.run && <Figure src={d.images.run} alt={`Terminal output from a real run of ${d.title}`} caption="Live run on demo data: input, Claude's decisions and the files written." index={1} />}
+          {d.images.code && <Figure src={d.images.code} alt={`CLAUDE.md rules and script for ${d.title}`} caption="The rules (CLAUDE.md) and the script that calls Claude Code." index={2} />}
+        </div>
+      </div>
+    </section>
+  )}
+
+  <section class="section section--tight">
+    <div class="wrap">
+      <CtaBand headline="Could this work in your business?" text="Send me the name of this system and a line about your setup. I'll tell you honestly whether it fits and what it would take." whatsappText={whatsappText} source={`library-${d.code}`} />
+    </div>
+  </section>
+
+  {counterpart.length > 0 && (
+    <section class="section section--surface">
+      <div class="wrap">
+        <div class="section-head">
+          <div style="grid-column:1/-1"><p class="eyebrow"><span class="num">●</span> Same problem, other tool</p></div>
+          <h2>{d.kind === 'n8n' ? 'The Claude Code version' : 'The n8n versions'}</h2>
+        </div>
+        <div class="card-grid">{counterpart.map((i) => <LibCard item={i} showCategory={false} />)}</div>
+      </div>
+    </section>
+  )}
+
+  {caseStudy && (
+    <section class="section">
+      <div class="wrap">
+        <p class="eyebrow"><span class="num">●</span> Client work in {cat.label}</p>
+        <WorkRow entry={caseStudy} headingLevel="h2" />
+      </div>
+    </section>
+  )}
+
+  {siblings.length > 0 && (
+    <section class="section section--surface">
+      <div class="wrap">
+        <div class="section-head">
+          <div style="grid-column:1/-1"><p class="eyebrow"><span class="num">●</span> More in {cat.label}</p></div>
+          <h2>Related systems.</h2>
+        </div>
+        <div class="card-grid">{siblings.map((i) => <LibCard item={i} showCategory={false} />)}</div>
+      </div>
+    </section>
+  )}
+</Base>
+
+<style>
+  .lib-title { max-width: 26ch; font-size: clamp(2rem, 1.5rem + 2vw, 3.3rem); }
+  .lib-body { align-items: start; }
+  .evidence { display: grid; gap: clamp(40px, 5vw, 64px); }
+</style>

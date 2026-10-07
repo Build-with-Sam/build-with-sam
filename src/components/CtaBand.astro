@@ -1,0 +1,17 @@
+---
+// Contextual CTA used at the end of case studies, library items and solution sections.
+import BookCall from './BookCall.astro';
+import WhatsApp from './WhatsApp.astro';
+interface Props { headline: string; text?: string; whatsappText?: string; source: string }
+const { headline, text = "Book a 30-minute call or send a WhatsApp message. We'll look at your process and map what should be automated.", whatsappText, source } = Astro.props;
+---
+<aside class="cta-band" aria-label="Next step">
+  <div>
+    <h2>{headline}</h2>
+    <p>{text}</p>
+  </div>
+  <div class="btn-row">
+    <BookCall source={source} />
+    <WhatsApp label="WhatsApp" text={whatsappText} source={source} />
+  </div>
+</aside>
