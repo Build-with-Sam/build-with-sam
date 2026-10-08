@@ -2,4 +2,4 @@ User-agent: *
 Allow: /
 Disallow: /thanks
 
-Sitemap: https://buildwithsam.netlify.app/sitemap-index.xml
+Sitemap: https://buildwithsamuel.netlify.app/sitemap-index.xml

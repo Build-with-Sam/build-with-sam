@@ -16,8 +16,8 @@ npm run build      # outputs dist/
 
 **Option B, from GitHub (recommended):** push this folder to a GitHub repo, then in Netlify choose *Add new site → Import an existing project*. Settings are read from `netlify.toml`. After the first deploy:
 
-1. *Site configuration → Change site name* → `buildwithsam` (or connect your domain).
+1. *Site configuration → Change site name* → `buildwithsamuel` (or connect your domain).
 2. *Forms* → enable form detection, then add an email notification for `private-demo`.
-3. Update `site` in `astro.config.mjs` and the sitemap line in `public/robots.txt` if the URL differs from `https://buildwithsam.netlify.app`.
+3. Update `site` in `astro.config.mjs` and the sitemap line in `public/robots.txt` if the URL differs from `https://buildwithsamuel.netlify.app`.
 
 See `CLAUDE.md` for how content is organised and how to add case studies, industry pages and library items.
